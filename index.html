@@ -1,0 +1,1943 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MediHealth Nursing Home — Hospital Management & AI-Ready Data Platform</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    .nav-item.active {
+      background-color: #0f4c81;
+      color: #ffffff;
+    }
+    .nav-item.active svg {
+      color: #5eead4;
+    }
+    .scrollbar-thin::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .scrollbar-thin::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    .scrollbar-thin::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    @media print {
+      aside, header, .no-print { display: none !important; }
+      main { margin: 0 !important; padding: 0 !important; overflow: visible !important; }
+      .print-only { display: block !important; }
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-teal-100 selection:text-teal-900">
+
+  <!-- TOAST CONTAINER -->
+  <div id="toastContainer" class="fixed top-4 right-4 z-[90] flex flex-col gap-2 max-w-sm w-full pointer-events-none"></div>
+
+  <!-- GENERIC MODAL CONTAINER -->
+  <div id="appModal" class="fixed inset-0 z-[80] hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[90vh] flex flex-col border border-slate-200 my-auto">
+      <div class="flex items-center justify-between px-6 py-4 border-b border-slate-200">
+        <h3 id="modalTitle" class="text-lg font-bold text-slate-900">Modal</h3>
+        <button type="button" id="closeModalBtn" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div id="modalBody" class="p-6 overflow-y-auto scrollbar-thin text-sm"></div>
+    </div>
+  </div>
+
+  <!-- APP SHELL -->
+  <div id="appShell" class="min-h-screen flex bg-slate-50">
+    <!-- Mobile Sidebar Backdrop -->
+    <div id="sidebarBackdrop" class="fixed inset-0 z-40 bg-slate-900/50 hidden lg:hidden"></div>
+
+    <!-- SIDEBAR -->
+    <aside id="sidebar" class="fixed inset-y-0 left-0 z-50 w-64 bg-white border-r border-slate-200 flex flex-col transform -translate-x-full lg:translate-x-0 lg:static transition-transform duration-200 ease-in-out">
+      <div class="px-5 py-4 border-b border-slate-200 flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-[#0f4c81] flex items-center justify-center text-white shadow-sm shrink-0">
+          <i data-lucide="heart-pulse" class="w-5 h-5 text-teal-300"></i>
+        </div>
+        <div class="min-w-0">
+          <div class="font-bold text-sm text-slate-900 leading-tight truncate">MEDIHEALTH</div>
+          <div class="text-[11px] font-medium text-teal-700 tracking-wide truncate">NURSING HOME</div>
+        </div>
+      </div>
+
+      <nav id="sidebarNav" class="flex-1 overflow-y-auto scrollbar-thin p-3 space-y-1 text-[13px] font-medium text-slate-600">
+        <button type="button" data-view="dashboard" class="nav-item active w-full flex items-center gap-2.5 px-3 py-2 rounded-xl transition hover:bg-slate-100">
+          <i data-lucide="layout-dashboard" class="w-4 h-4 shrink-0"></i><span>Dashboard</span>
+        </button>
+        <div class="pt-2 pb-1 px-3 text-[10px] font-bold uppercase tracking-wider text-slate-400">Clinical &amp; Patients</div>
+        <button type="button" data-view="patients" class="nav-item w-full flex items-center gap-2.5 px-3 py-2 rounded-xl transition hover:bg-slate-100">
+          <i data-lucide="users" class="w-4 h-4 shrink-0"></i><span>Patients &amp; Records</span>
+        </button>
+        <button type="button" data-view="appointments" class="nav-item w-full flex items-center gap-2.5 px-3 py-2 rounded-xl transition hover:bg-slate-100">
+          <i data-lucide="calendar-check" class="w-4 h-4 shrink-0"></i><span>Appointments</span>
+        </button>
+        <button type="button" data-view="consultations" class="nav-item w-full flex items-center gap-2.5 px-3 py-2 rounded-xl transition hover:bg-slate-100">
+          <i data-lucide="stethoscope" class="w-4 h-4 shrink-0"></i><span>Consultations (EMR)</span>
+        </button>
+        <button type="button" data-view="vitals" class="nav-item w-full flex items-center gap-2.5 px-3 py-2 rounded-xl transition hover:bg-slate-100">
+          <i data-lucide="activity" class="w-4 h-4 shrink-0"></i><span>Vitals &amp; Nursing</span>
+        </button>
+        <button type="button" data-view="laboratory" class="nav-item w-full flex items-center gap-2.5 px-3 py-2 rounded-xl transition hover:bg-slate-100">
+          <i data-lucide="flask-conical" class="w-4 h-4 shrink-0"></i><span>Laboratory</span>
+        </button>
+        <button type="button" data-view="pharmacy" class="nav-item w-full flex items-center gap-2.5 px-3 py-2 rounded-xl transition hover:bg-slate-100">
+          <i data-lucide="pill" class="w-4 h-4 shrink-0"></i><span>Prescriptions &amp; Pharmacy</span>
+        </button>
+        <button type="button" data-view="admissions" class="nav-item w-full flex items-center gap-2.5 px-3 py-2 rounded-xl transition hover:bg-slate-100">
+          <i data-lucide="bed-double" class="w-4 h-4 shrink-0"></i><span>Admissions &amp; Beds</span>
+        </button>
+
+        <div class="pt-2 pb-1 px-3 text-[10px] font-bold uppercase tracking-wider text-slate-400">Operations &amp; Finance</div>
+        <button type="button" data-view="doctors" class="nav-item w-full flex items-center gap-2.5 px-3 py-2 rounded-xl transition hover:bg-slate-100">
+          <i data-lucide="user-round-cog" class="w-4 h-4 shrink-0"></i><span>Doctors &amp; Depts</span>
+        </button>
+        <button type="button" data-view="billing" class="nav-item w-full flex items-center gap-2.5 px-3 py-2 rounded-xl transition hover:bg-slate-100">
+          <i data-lucide="receipt" class="w-4 h-4 shrink-0"></i><span>Billing &amp; Payments</span>
+        </button>
+        <button type="button" data-view="followups" class="nav-item w-full flex items-center gap-2.5 px-3 py-2 rounded-xl transition hover:bg-slate-100">
+          <i data-lucide="message-square-heart" class="w-4 h-4 shrink-0"></i><span>Follow-ups &amp; Feedback</span>
+        </button>
+        <button type="button" data-view="staff" class="nav-item w-full flex items-center gap-2.5 px-3 py-2 rounded-xl transition hover:bg-slate-100">
+          <i data-lucide="badge-check" class="w-4 h-4 shrink-0"></i><span>Staff &amp; Equipment</span>
+        </button>
+
+        <div class="pt-2 pb-1 px-3 text-[10px] font-bold uppercase tracking-wider text-slate-400">Data, AI &amp; System</div>
+        <button type="button" data-view="ai_export" class="nav-item w-full flex items-center gap-2.5 px-3 py-2 rounded-xl transition hover:bg-slate-100">
+          <i data-lucide="brain-circuit" class="w-4 h-4 shrink-0"></i><span>AI Data Export &amp; Reports</span>
+        </button>
+        <button type="button" data-view="settings" class="nav-item w-full flex items-center gap-2.5 px-3 py-2 rounded-xl transition hover:bg-slate-100">
+          <i data-lucide="shield-check" class="w-4 h-4 shrink-0"></i><span>Backup, Audit &amp; License</span>
+        </button>
+      </nav>
+
+      <div class="p-3 border-t border-slate-200 bg-slate-50/70">
+        <div class="w-full text-left px-3 py-2 rounded-xl border border-slate-200 bg-white">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-semibold text-slate-500">Edition</span>
+            <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-teal-100 text-teal-800">Full Version</span>
+          </div>
+          <div class="text-[11px] text-slate-400 mt-0.5 truncate">Unrestricted Local Access</div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <div class="flex-1 flex flex-col min-w-0">
+      <!-- TOP HEADER -->
+      <header class="bg-white border-b border-slate-200 px-4 sm:px-6 py-3 flex items-center justify-between gap-3 sticky top-0 z-30">
+        <div class="flex items-center gap-3 min-w-0">
+          <button type="button" id="mobileMenuBtn" class="lg:hidden p-2 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-100">
+            <i data-lucide="menu" class="w-5 h-5"></i>
+          </button>
+          <div class="min-w-0">
+            <h1 id="pageTitle" class="text-base sm:text-lg font-bold text-slate-900 truncate">Hospital Overview Dashboard</h1>
+            <p id="pageSubtitle" class="text-xs text-slate-500 hidden sm:block truncate">Live local hospital operations &amp; longitudinal patient data</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+          <div class="hidden md:flex items-center gap-1.5 bg-slate-100 px-2.5 py-1.5 rounded-xl border border-slate-200">
+            <i data-lucide="user-check" class="w-3.5 h-3.5 text-[#0f4c81]"></i>
+            <label for="roleSelector" class="sr-only">Active Role</label>
+            <select id="roleSelector" class="bg-transparent text-xs font-semibold text-slate-700 focus:outline-none cursor-pointer">
+              <option value="Super Administrator">Super Administrator</option>
+              <option value="Hospital Administrator">Hospital Administrator</option>
+              <option value="Doctor">Doctor</option>
+              <option value="Nurse">Nurse</option>
+              <option value="Receptionist">Receptionist</option>
+              <option value="Laboratory Technician">Laboratory Technician</option>
+              <option value="Pharmacist">Pharmacist</option>
+              <option value="Accountant">Accountant</option>
+              <option value="Data Analyst">Data Analyst</option>
+            </select>
+          </div>
+
+          <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border bg-teal-50 text-teal-800 border-teal-200"><i data-lucide="shield-check" class="w-3.5 h-3.5"></i><span>Full Version</span></span>
+        </div>
+      </header>
+
+      <!-- VIEWPORT -->
+      <main id="mainContent" class="flex-1 p-4 sm:p-6 overflow-y-auto space-y-6"></main>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const STORAGE_KEY = 'medihealth_nh_db_v1';
+
+      // Safe localStorage wrapper
+      function safeGet(key) {
+        try {
+          return window.localStorage.getItem(key);
+        } catch (e) {
+          return null;
+        }
+      }
+      function safeSet(key, val) {
+        try {
+          window.localStorage.setItem(key, val);
+          return true;
+        } catch (e) {
+          return false;
+        }
+      }
+
+      // Utility helpers
+      function esc(str) {
+        if (str === null || str === undefined) return '';
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function todayISO() {
+        const d = new Date();
+        return d.toISOString().split('T')[0];
+      }
+
+      function offsetDateISO(daysDelta) {
+        const d = new Date();
+        d.setDate(d.getDate() + daysDelta);
+        return d.toISOString().split('T')[0];
+      }
+
+      function formatINR(num) {
+        const n = Number(num || 0);
+        return '₹' + n.toLocaleString('en-IN', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+      }
+
+      function generateId(prefix, list, key = 'id') {
+        const num = (list ? list.length : 0) + 1;
+        return `${prefix}-${String(num).padStart(4, '0')}`;
+      }
+
+      function showToast(message, type = 'success') {
+        const container = document.getElementById('toastContainer');
+        if (!container) return;
+        const colors = {
+          success: 'bg-teal-700 text-white border-teal-800',
+          error: 'bg-rose-600 text-white border-rose-700',
+          info: 'bg-[#0f4c81] text-white border-blue-900',
+          warning: 'bg-amber-600 text-white border-amber-700'
+        };
+        const el = document.createElement('div');
+        el.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-lg border text-xs font-semibold flex items-center justify-between gap-3 transition-all ${colors[type] || colors.info}`;
+        el.innerHTML = `<span>${esc(message)}</span><button type="button" class="opacity-80 hover:opacity-100">&times;</button>`;
+        el.querySelector('button').addEventListener('click', () => el.remove());
+        container.appendChild(el);
+        setTimeout(() => { if (el.parentNode) el.remove(); }, 4000);
+      }
+
+      // Initial Synthetic Hospital Dataset
+      function createSeedData() {
+        const t = todayISO();
+        const y1 = offsetDateISO(-1);
+        const y2 = offsetDateISO(-2);
+        const y4 = offsetDateISO(-4);
+        const y7 = offsetDateISO(-7);
+        const y14 = offsetDateISO(-14);
+
+        return {
+          currentRole: 'Super Administrator',
+          departments: [
+            'General Medicine', 'General Surgery', 'Gynecology', 'Pediatrics',
+            'Orthopedics', 'Cardiology', 'Dermatology', 'Neurology',
+            'ENT', 'Emergency', 'Intensive Care', 'Laboratory', 'Radiology', 'Nursing'
+          ],
+          doctors: [
+            { id: 'DOC-0001', name: 'Dr. Rajesh Sharma', qualification: 'MBBS, MD (Medicine)', specialization: 'Internal Medicine', regNo: 'MCI-44102', department: 'General Medicine', experience: 14, mobile: '9811001101', email: 'r.sharma@medihealth.local', fee: 600, available: true, workingDays: 'Mon-Sat', timings: '09:00 AM - 02:00 PM' },
+            { id: 'DOC-0002', name: 'Dr. Priya Nair', qualification: 'MBBS, MS (OBG)', specialization: 'Obstetrics & Gynecology', regNo: 'MCI-51820', department: 'Gynecology', experience: 11, mobile: '9811001102', email: 'p.nair@medihealth.local', fee: 700, available: true, workingDays: 'Mon-Sat', timings: '10:00 AM - 04:00 PM' },
+            { id: 'DOC-0003', name: 'Dr. Vikram Malhotra', qualification: 'MBBS, DM (Cardiology)', specialization: 'Interventional Cardiology', regNo: 'MCI-39211', department: 'Cardiology', experience: 16, mobile: '9811001103', email: 'v.malhotra@medihealth.local', fee: 1000, available: true, workingDays: 'Mon-Fri', timings: '11:00 AM - 05:00 PM' },
+            { id: 'DOC-0004', name: 'Dr. Ananya Roy', qualification: 'MBBS, MD (Pediatrics)', specialization: 'Pediatrics & Neonatology', regNo: 'MCI-60219', department: 'Pediatrics', experience: 9, mobile: '9811001104', email: 'a.roy@medihealth.local', fee: 650, available: true, workingDays: 'Mon-Sat', timings: '09:30 AM - 03:30 PM' },
+            { id: 'DOC-0005', name: 'Dr. Suresh Kulkarni', qualification: 'MBBS, MS (Ortho)', specialization: 'Joint & Trauma Surgery', regNo: 'MCI-48715', department: 'Orthopedics', experience: 13, mobile: '9811001105', email: 's.kulkarni@medihealth.local', fee: 800, available: true, workingDays: 'Tue-Sun', timings: '10:00 AM - 03:00 PM' }
+          ],
+          patients: [
+            { id: 'PAT-0001', uhid: 'MH-UHID-0001', name: 'Aarav Verma', guardian: 'Ramesh Verma', dob: '1984-05-14', age: 42, gender: 'Male', bloodGroup: 'B+', mobile: '9876500001', altMobile: '', email: 'aarav.v@example.in', address: '42 Sector 15', city: 'Noida', state: 'UP', pin: '201301', emergencyName: 'Sunita Verma', emergencyPhone: '9876500091', relation: 'Spouse', occupation: 'Engineer', regDate: y14, type: 'Existing', maritalStatus: 'Married', language: 'Hindi/English', consent: 'Granted', allergies: 'Penicillin', conditions: 'Hypertension', surgeries: 'None', chronic: 'Hypertension', medications: 'Amlodipine 5mg', familyHistory: 'Diabetes', lifestyle: 'Non-smoker', riskFactors: 'Elevated BP' },
+            { id: 'PAT-0002', uhid: 'MH-UHID-0002', name: 'Meera Iyer', guardian: 'Karthik Iyer', dob: '1993-08-22', age: 33, gender: 'Female', bloodGroup: 'O+', mobile: '9876500002', altMobile: '', email: 'meera.i@example.in', address: '18 Mayur Vihar Phase 1', city: 'New Delhi', state: 'Delhi', pin: '110091', emergencyName: 'Karthik Iyer', emergencyPhone: '9876500092', relation: 'Husband', occupation: 'Teacher', regDate: y7, type: 'Follow-up', maritalStatus: 'Married', language: 'English/Tamil', consent: 'Granted', allergies: 'None', conditions: 'Hypothyroidism', surgeries: 'None', chronic: 'Hypothyroidism', medications: 'Levothyroxine 50mcg', familyHistory: 'Thyroid', lifestyle: 'Active', riskFactors: 'Low' },
+            { id: 'PAT-0003', uhid: 'MH-UHID-0003', name: 'Harpreet Singh', guardian: 'Gurpreet Singh', dob: '1966-11-03', age: 60, gender: 'Male', bloodGroup: 'A+', mobile: '9876500003', altMobile: '', email: 'harpreet.s@example.in', address: '104 Rajouri Garden', city: 'New Delhi', state: 'Delhi', pin: '110027', emergencyName: 'Manpreet Kaur', emergencyPhone: '9876500093', relation: 'Wife', occupation: 'Retired', regDate: y4, type: 'Existing', maritalStatus: 'Married', language: 'Punjabi/Hindi', consent: 'Granted', allergies: 'Sulfa drugs', conditions: 'Type 2 Diabetes, CAD', surgeries: 'Appendectomy (2012)', chronic: 'Type 2 Diabetes', medications: 'Metformin 500mg, Aspirin 75mg', familyHistory: 'Heart Disease', lifestyle: 'Ex-smoker', riskFactors: 'Cardiac Risk' },
+            { id: 'PAT-0004', uhid: 'MH-UHID-0004', name: 'Kavita Deshmukh', guardian: 'Nitin Deshmukh', dob: '1978-02-19', age: 48, gender: 'Female', bloodGroup: 'AB+', mobile: '9876500004', altMobile: '', email: 'kavita.d@example.in', address: '77 Indirapuram', city: 'Ghaziabad', state: 'UP', pin: '201014', emergencyName: 'Nitin Deshmukh', emergencyPhone: '9876500094', relation: 'Husband', occupation: 'Architect', regDate: y2, type: 'New', maritalStatus: 'Married', language: 'Marathi/Hindi', consent: 'Granted', allergies: 'None', conditions: 'Osteoarthritis', surgeries: 'None', chronic: 'Joint Pain', medications: 'Calcium + Vit D3', familyHistory: 'None', lifestyle: 'Sedentary', riskFactors: 'Moderate' },
+            { id: 'PAT-0005', uhid: 'MH-UHID-0005', name: 'Rohan Chatterjee', guardian: 'Subhash Chatterjee', dob: '2019-06-10', age: 7, gender: 'Male', bloodGroup: 'O-', mobile: '9876500005', altMobile: '', email: 'subhash.c@example.in', address: '12 Chittaranjan Park', city: 'New Delhi', state: 'Delhi', pin: '110019', emergencyName: 'Subhash Chatterjee', emergencyPhone: '9876500095', relation: 'Father', occupation: 'Student', regDate: y1, type: 'New', maritalStatus: 'Single', language: 'Bengali/English', consent: 'Granted', allergies: 'Dust', conditions: 'Mild Asthma', surgeries: 'None', chronic: 'None', medications: 'Salbutamol Inhaler PRN', familyHistory: 'Asthma', lifestyle: 'Child', riskFactors: 'Respiratory' },
+            { id: 'PAT-0006', uhid: 'MH-UHID-0006', name: 'Fatima Begum', guardian: 'Imran Khan', dob: '1990-01-25', age: 36, gender: 'Female', bloodGroup: 'B-', mobile: '9876500006', altMobile: '', email: 'fatima.b@example.in', address: '29 Okhla Vihar', city: 'New Delhi', state: 'Delhi', pin: '110025', emergencyName: 'Imran Khan', emergencyPhone: '9876500096', relation: 'Husband', occupation: 'Designer', regDate: t, type: 'New', maritalStatus: 'Married', language: 'Urdu/Hindi', consent: 'Granted', allergies: 'None', conditions: 'Seasonal Fever', surgeries: 'None', chronic: 'None', medications: 'Paracetamol 500mg', familyHistory: 'None', lifestyle: 'Non-smoker', riskFactors: 'Low' }
+          ],
+          appointments: [
+            { id: 'APT-0001', patientId: 'PAT-0001', patientName: 'Aarav Verma', doctorId: 'DOC-0001', doctorName: 'Dr. Rajesh Sharma', department: 'General Medicine', date: y2, time: '10:00', type: 'Follow-up', complaint: 'BP checkup', symptoms: 'Mild headache', status: 'Completed', cancelReason: '', followUpDate: offsetDateISO(14) },
+            { id: 'APT-0002', patientId: 'PAT-0003', patientName: 'Harpreet Singh', doctorId: 'DOC-0003', doctorName: 'Dr. Vikram Malhotra', department: 'Cardiology', date: y1, time: '11:30', type: 'Follow-up', complaint: 'Chest discomfort on exertion', symptoms: 'Mild dyspnea', status: 'Completed', cancelReason: '', followUpDate: offsetDateISO(7) },
+            { id: 'APT-0003', patientId: 'PAT-0006', patientName: 'Fatima Begum', doctorId: 'DOC-0001', doctorName: 'Dr. Rajesh Sharma', department: 'General Medicine', date: t, time: '09:30', type: 'First Visit', complaint: 'High fever since 2 days', symptoms: 'Fever, body ache', status: 'In Consultation', cancelReason: '', followUpDate: '' },
+            { id: 'APT-0004', patientId: 'PAT-0004', patientName: 'Kavita Deshmukh', doctorId: 'DOC-0005', doctorName: 'Dr. Suresh Kulkarni', department: 'Orthopedics', date: t, time: '10:30', type: 'First Visit', complaint: 'Right knee pain', symptoms: 'Swelling, stiffness', status: 'Waiting', cancelReason: '', followUpDate: '' },
+            { id: 'APT-0005', patientId: 'PAT-0005', patientName: 'Rohan Chatterjee', doctorId: 'DOC-0004', doctorName: 'Dr. Ananya Roy', department: 'Pediatrics', date: t, time: '11:00', type: 'First Visit', complaint: 'Persistent cough', symptoms: 'Wheezing at night', status: 'Confirmed', cancelReason: '', followUpDate: '' },
+            { id: 'APT-0006', patientId: 'PAT-0002', patientName: 'Meera Iyer', doctorId: 'DOC-0002', doctorName: 'Dr. Priya Nair', department: 'Gynecology', date: t, time: '12:00', type: 'Follow-up', complaint: 'Routine antenatal review', symptoms: 'None', status: 'Scheduled', cancelReason: '', followUpDate: '' }
+          ],
+          consultations: [
+            { id: 'CON-0001', patientId: 'PAT-0001', appointmentId: 'APT-0001', doctorId: 'DOC-0001', date: y2, chiefComplaint: 'BP checkup & mild headache', hpi: 'Known hypertensive on Amlodipine 5mg OD. Reports morning headache for 3 days.', exam: 'BP 142/90 mmHg, Pulse 78/min, CVS S1S2 normal.', symptoms: 'Headache', provisionalDx: 'Uncontrolled Essential Hypertension', confirmedDx: 'Essential Hypertension', icd10: 'I10', treatmentPlan: 'Continue Amlodipine 5mg, reduce salt intake, daily BP log.', notes: 'Reviewed medication adherence; advised repeat renal profile.', investigations: 'Kidney Function Test, Lipid Profile', medicines: 'Amlodipine 5mg OD', followUp: 'Review after 2 weeks with BP chart.' },
+            { id: 'CON-0002', patientId: 'PAT-0003', appointmentId: 'APT-0002', doctorId: 'DOC-0003', date: y1, chiefComplaint: 'Exertional chest discomfort', hpi: '60M with T2DM & CAD, mild exertional tightness relieved by rest.', exam: 'BP 134/84 mmHg, HR 74/min, SpO2 98% RA.', symptoms: 'Dyspnea on exertion', provisionalDx: 'Stable Angina', confirmedDx: 'Chronic Ischemic Heart Disease', icd10: 'I25.9', treatmentPlan: 'ECG, HbA1c, Lipid Profile; continue antiplatelets.', notes: 'Advised strict glycemic control and low-fat diet.', investigations: 'ECG, HbA1c, Lipid Profile', medicines: 'Aspirin 75mg, Atorvastatin 20mg', followUp: 'Review in 7 days with ECG & lab reports.' }
+          ],
+          vitals: [
+            { id: 'VIT-0001', patientId: 'PAT-0001', dateTime: `${y2} 10:15`, systolic: 142, diastolic: 90, hr: 78, rr: 16, temp: 98.4, spo2: 98, height: 172, weight: 76, bmi: 25.7, glucose: 108, pain: 2, consciousness: 'Alert', recordedBy: 'Nurse Rekha', notes: 'Resting BP elevated' },
+            { id: 'VIT-0002', patientId: 'PAT-0003', dateTime: `${y1} 11:20`, systolic: 134, diastolic: 84, hr: 74, rr: 18, temp: 98.6, spo2: 98, height: 168, weight: 74, bmi: 26.2, glucose: 164, pain: 3, consciousness: 'Alert', recordedBy: 'Nurse Rekha', notes: 'Post-prandial glucose elevated' },
+            { id: 'VIT-0003', patientId: 'PAT-0006', dateTime: `${t} 09:20`, systolic: 118, diastolic: 76, hr: 96, rr: 20, temp: 101.6, spo2: 97, height: 160, weight: 58, bmi: 22.7, glucose: 98, pain: 4, consciousness: 'Alert', recordedBy: 'Nurse Deepa', notes: 'Febrile, advised hydration' }
+          ],
+          labOrders: [
+            { id: 'LAB-0001', patientId: 'PAT-0001', doctorId: 'DOC-0001', testName: 'Lipid Profile', testCode: 'LP-102', sampleType: 'Serum', collectionDate: y2, status: 'Completed', technician: 'Tech Arjun', resultValue: 'Total Chol: 218, LDL: 138', units: 'mg/dL', refRange: '<200 / <100', abnormal: 'High', verifiedBy: 'Dr. Rajesh Sharma' },
+            { id: 'LAB-0002', patientId: 'PAT-0003', doctorId: 'DOC-0003', testName: 'HbA1c', testCode: 'HB-201', sampleType: 'Whole Blood', collectionDate: y1, status: 'Completed', technician: 'Tech Arjun', resultValue: '7.4', units: '%', refRange: '4.0 - 5.6', abnormal: 'High', verifiedBy: 'Dr. Vikram Malhotra' },
+            { id: 'LAB-0003', patientId: 'PAT-0006', doctorId: 'DOC-0001', testName: 'Complete Blood Count (CBC)', testCode: 'CBC-01', sampleType: 'Whole Blood', collectionDate: t, status: 'Sample Collected', technician: 'Tech Neha', resultValue: '', units: '', refRange: 'WBC 4.0-11.0 x10^9/L', abnormal: 'Pending', verifiedBy: '' }
+          ],
+          prescriptions: [
+            { id: 'RX-0001', patientId: 'PAT-0001', doctorId: 'DOC-0001', consultationId: 'CON-0001', medicineName: 'Amlodipine 5mg', genericName: 'Amlodipine Besylate', strength: '5mg', dosage: '1 Tablet', frequency: 'Once Daily (Morning)', route: 'Oral', duration: '30 Days', qty: 30, instructions: 'Take after breakfast', date: y2 },
+            { id: 'RX-0002', patientId: 'PAT-0003', doctorId: 'DOC-0003', consultationId: 'CON-0002', medicineName: 'Atorvastatin 20mg', genericName: 'Atorvastatin Calcium', strength: '20mg', dosage: '1 Tablet', frequency: 'Once Daily (Night)', route: 'Oral', duration: '30 Days', qty: 30, instructions: 'Take at bedtime', date: y1 }
+          ],
+          medicines: [
+            { id: 'MED-0001', name: 'Amlodipine 5mg', generic: 'Amlodipine Besylate', manufacturer: 'Cipla', batch: 'CP2409A', expiry: '2027-08-31', purchasePrice: 2.5, sellingPrice: 5, stock: 420, minStock: 100, supplier: 'MedSupply India' },
+            { id: 'MED-0002', name: 'Paracetamol 500mg', generic: 'Acetaminophen', manufacturer: 'GSK', batch: 'GSK112B', expiry: '2027-04-30', purchasePrice: 1.0, sellingPrice: 2.5, stock: 850, minStock: 200, supplier: 'MedSupply India' },
+            { id: 'MED-0003', name: 'Atorvastatin 20mg', generic: 'Atorvastatin', manufacturer: 'Sun Pharma', batch: 'SP992C', expiry: '2026-12-28', purchasePrice: 6.0, sellingPrice: 12, stock: 45, minStock: 80, supplier: 'Apex Distributors' },
+            { id: 'MED-0004', name: 'Metformin 500mg SR', generic: 'Metformin HCl', manufacturer: 'USV', batch: 'USV782', expiry: '2027-10-15', purchasePrice: 1.8, sellingPrice: 4, stock: 310, minStock: 100, supplier: 'Apex Distributors' },
+            { id: 'MED-0005', name: 'Azithromycin 500mg', generic: 'Azithromycin', manufacturer: 'Pfizer', batch: 'PF504D', expiry: '2027-01-15', purchasePrice: 14.0, sellingPrice: 24, stock: 30, minStock: 50, supplier: 'MedSupply India' }
+          ],
+          beds: [
+            { id: 'BED-101', ward: 'General Ward A', number: 'G-101', type: 'General', rate: 1500, status: 'Occupied', patientId: 'PAT-0003' },
+            { id: 'BED-102', ward: 'General Ward A', number: 'G-102', type: 'General', rate: 1500, status: 'Available', patientId: '' },
+            { id: 'BED-103', ward: 'General Ward A', number: 'G-103', type: 'General', rate: 1500, status: 'Available', patientId: '' },
+            { id: 'BED-201', ward: 'Semi-Private', number: 'SP-201', type: 'Semi-Private', rate: 3000, status: 'Occupied', patientId: 'PAT-0001' },
+            { id: 'BED-202', ward: 'Semi-Private', number: 'SP-202', type: 'Semi-Private', rate: 3000, status: 'Available', patientId: '' },
+            { id: 'BED-301', ward: 'ICU', number: 'ICU-01', type: 'ICU', rate: 6500, status: 'Available', patientId: '' },
+            { id: 'BED-302', ward: 'ICU', number: 'ICU-02', type: 'ICU', rate: 6500, status: 'Maintenance', patientId: '' },
+            { id: 'BED-401', ward: 'Private Suite', number: 'PVT-401', type: 'Private', rate: 5000, status: 'Available', patientId: '' }
+          ],
+          admissions: [
+            { id: 'ADM-0001', patientId: 'PAT-0003', doctorId: 'DOC-0003', department: 'Cardiology', ward: 'General Ward A', bedNumber: 'G-101', admitDate: y1, type: 'Observation', diagnosis: 'Ischemic Heart Disease', status: 'Admitted', dischargeDate: '', finalDiagnosis: '', treatmentSummary: '', dischargeDoctor: '' },
+            { id: 'ADM-0002', patientId: 'PAT-0001', doctorId: 'DOC-0001', department: 'General Medicine', ward: 'Semi-Private', bedNumber: 'SP-201', admitDate: y2, type: 'Planned', diagnosis: 'Hypertensive Urgency', status: 'Admitted', dischargeDate: '', finalDiagnosis: '', treatmentSummary: '', dischargeDoctor: '' }
+          ],
+          bills: [
+            { id: 'BILL-0001', patientId: 'PAT-0001', appointmentId: 'APT-0001', consultationCharge: 600, labCharge: 850, pharmacyCharge: 150, bedCharge: 3000, procedureCharge: 0, discount: 100, tax: 0, total: 4500, paid: 4500, method: 'UPI', status: 'Paid', date: y2 },
+            { id: 'BILL-0002', patientId: 'PAT-0003', appointmentId: 'APT-0002', consultationCharge: 1000, labCharge: 1200, pharmacyCharge: 360, bedCharge: 1500, procedureCharge: 500, discount: 0, tax: 0, total: 4560, paid: 2500, method: 'Debit Card', status: 'Partial', date: y1 },
+            { id: 'BILL-0003', patientId: 'PAT-0006', appointmentId: 'APT-0003', consultationCharge: 600, labCharge: 450, pharmacyCharge: 75, bedCharge: 0, procedureCharge: 0, discount: 0, tax: 0, total: 1125, paid: 1125, method: 'Cash', status: 'Paid', date: t }
+          ],
+          expenses: [
+            { id: 'EXP-0001', category: 'Medical Supplies', description: 'Surgical gloves & syringes batch', amount: 8500, date: y4 },
+            { id: 'EXP-0002', category: 'Utilities', description: 'Generator fuel & electricity', amount: 14200, date: y2 }
+          ],
+          followups: [
+            { id: 'FUP-0001', patientId: 'PAT-0001', doctorId: 'DOC-0001', date: offsetDateISO(14), reason: 'BP monitoring review', status: 'Scheduled', progress: 'Stable', rating: 5, comments: 'Very attentive consultation.', complaint: '', resolution: 'Resolved' },
+            { id: 'FUP-0002', patientId: 'PAT-0003', doctorId: 'DOC-0003', date: offsetDateISO(7), reason: 'Cardiac & HbA1c review', status: 'Scheduled', progress: 'Improving', rating: 4, comments: 'Lab turnaround was quick.', complaint: '', resolution: 'Resolved' }
+          ],
+          staff: [
+            { id: 'EMP-0001', name: 'Rekha Devi', role: 'Senior Nurse', department: 'Nursing', shift: 'Morning (07:00-15:00)', attendance: 'Present', salary: 38000, mobile: '9811223301' },
+            { id: 'EMP-0002', name: 'Deepa Kumari', role: 'Staff Nurse', department: 'Intensive Care', shift: 'Morning (07:00-15:00)', attendance: 'Present', salary: 32000, mobile: '9811223302' },
+            { id: 'EMP-0003', name: 'Arjun Mehta', role: 'Lab Technician', department: 'Laboratory', shift: 'Day (09:00-17:00)', attendance: 'Present', salary: 29000, mobile: '9811223303' },
+            { id: 'EMP-0004', name: 'Sunil Tiwari', role: 'Pharmacist', department: 'General Medicine', shift: 'Day (09:00-18:00)', attendance: 'Present', salary: 34000, mobile: '9811223304' }
+          ],
+          equipment: [
+            { id: 'EQP-0001', name: 'Multipara Patient Monitor (ICU-01)', department: 'Intensive Care', status: 'Operational', lastService: y14, nextService: offsetDateISO(75) },
+            { id: 'EQP-0002', name: '12-Lead Digital ECG Machine', department: 'Cardiology', status: 'Operational', lastService: y7, nextService: offsetDateISO(80) },
+            { id: 'EQP-0003', name: 'Automated Hematology Analyzer', department: 'Laboratory', status: 'Calibration Due', lastService: y14, nextService: offsetDateISO(5) }
+          ],
+          auditLogs: [
+            { id: 'AUD-0001', timestamp: `${t} 09:00`, role: 'Super Administrator', action: 'SYSTEM_INIT', details: 'Initialized local MediHealth Nursing Home data store.' }
+          ]
+        };
+      }
+
+      let db = (() => {
+        const raw = safeGet(STORAGE_KEY);
+        if (raw) {
+          try {
+            const parsed = JSON.parse(raw);
+            if (parsed && Array.isArray(parsed.patients)) return parsed;
+          } catch (e) {}
+        }
+        const seed = createSeedData();
+        safeSet(STORAGE_KEY, JSON.stringify(seed));
+        return seed;
+      })();
+
+      function saveDB(actionName, details) {
+        if (actionName) {
+          db.auditLogs.unshift({
+            id: generateId('AUD', db.auditLogs),
+            timestamp: new Date().toLocaleString('en-IN'),
+            role: db.currentRole || 'Super Administrator',
+            action: actionName,
+            details: details || ''
+          });
+          if (db.auditLogs.length > 200) db.auditLogs.length = 200;
+        }
+        safeSet(STORAGE_KEY, JSON.stringify(db));
+      }
+
+      // Modal helpers
+      const modalEl = document.getElementById('appModal');
+      const modalTitleEl = document.getElementById('modalTitle');
+      const modalBodyEl = document.getElementById('modalBody');
+
+      function openModal(title, htmlContent) {
+        modalTitleEl.textContent = title;
+        modalBodyEl.innerHTML = htmlContent;
+        modalEl.classList.remove('hidden');
+        if (window.lucide) lucide.createIcons();
+      }
+      function closeModal() {
+        modalEl.classList.add('hidden');
+        modalBodyEl.innerHTML = '';
+      }
+      document.getElementById('closeModalBtn').addEventListener('click', closeModal);
+      modalEl.addEventListener('click', (e) => {
+        if (e.target === modalEl) closeModal();
+      });
+
+      // Navigation state
+      let currentView = 'dashboard';
+      let chartInstances = [];
+
+      function destroyCharts() {
+        chartInstances.forEach((c) => { try { c.destroy(); } catch (e) {} });
+        chartInstances = [];
+      }
+
+      const viewMeta = {
+        dashboard: ['Hospital Overview Dashboard', 'Real-time operational metrics & longitudinal clinical analytics'],
+        patients: ['Patient Registration & Records', 'Unique UHID registry, medical history, allergies & visit timeline'],
+        appointments: ['Appointment Management', 'Doctor-wise scheduling, slot conflict prevention & status queue'],
+        consultations: ['Doctor Consultations (EMR)', 'Structured clinical notes, ICD-10 diagnoses & treatment plans'],
+        vitals: ['Patient Vitals & Nursing', 'Repeated physiological observations, BMI & abnormal flagging'],
+        laboratory: ['Laboratory & Diagnostics', 'Test orders, sample tracking, reference ranges & reports'],
+        pharmacy: ['Prescriptions & Pharmacy', 'Medication dispensing, batch inventory, expiry & low-stock alerts'],
+        admissions: ['Hospital Admissions & Beds', 'Ward occupancy grid, inpatient admissions & discharge summaries'],
+        doctors: ['Doctors & Departments', 'Medical staff profiles, fees, timings & department configuration'],
+        billing: ['Billing & Financial Management', 'Itemized invoicing, multi-mode payments, dues & hospital expenses'],
+        followups: ['Patient Follow-ups & Feedback', 'Longitudinal care tracking, ratings & complaint resolution'],
+        staff: ['Staff & Equipment Management', 'Employee roster, shift attendance, payroll & medical equipment'],
+        ai_export: ['AI-Ready Data Export & Reports', 'De-identified CSV/JSON/JSONL datasets for RAG, LLM & ML'],
+        settings: ['Backup, Audit Log & System', 'Local JSON backup/restore & security audit log']
+      };
+
+      function setActiveView(view) {
+        currentView = view;
+        document.querySelectorAll('#sidebarNav .nav-item').forEach((btn) => {
+          btn.classList.toggle('active', btn.dataset.view === view);
+        });
+        const meta = viewMeta[view] || ['MediHealth Nursing Home', ''];
+        document.getElementById('pageTitle').textContent = meta[0];
+        document.getElementById('pageSubtitle').textContent = meta[1];
+        closeMobileSidebar();
+        renderCurrentView();
+      }
+
+      // Mobile sidebar
+      const sidebar = document.getElementById('sidebar');
+      const backdrop = document.getElementById('sidebarBackdrop');
+      function openMobileSidebar() {
+        sidebar.classList.remove('-translate-x-full');
+        backdrop.classList.remove('hidden');
+      }
+      function closeMobileSidebar() {
+        sidebar.classList.add('-translate-x-full');
+        backdrop.classList.add('hidden');
+      }
+      document.getElementById('mobileMenuBtn').addEventListener('click', openMobileSidebar);
+      backdrop.addEventListener('click', closeMobileSidebar);
+
+      document.querySelectorAll('#sidebarNav .nav-item').forEach((btn) => {
+        btn.addEventListener('click', () => setActiveView(btn.dataset.view));
+      });
+
+      // Role selector
+      const roleSelector = document.getElementById('roleSelector');
+      roleSelector.value = db.currentRole || 'Super Administrator';
+      roleSelector.addEventListener('change', (e) => {
+        db.currentRole = e.target.value;
+        saveDB('ROLE_SWITCH', `Switched active role to ${db.currentRole}`);
+        showToast(`Active role changed to ${db.currentRole}`, 'info');
+      });
+
+      // Helper to get patient name
+      function patientName(pid) {
+        const p = db.patients.find((x) => x.id === pid);
+        return p ? `${p.name} (${p.uhid})` : pid;
+      }
+      function doctorName(did) {
+        const d = db.doctors.find((x) => x.id === did);
+        return d ? d.name : did;
+      }
+
+      // Export Helpers
+      function downloadFile(filename, content, mimeType) {
+        const blob = new Blob([content], { type: mimeType });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+
+      function toCSV(rows) {
+        if (!rows || !rows.length) return '';
+        const headers = Object.keys(rows[0]);
+        const escapeCell = (v) => {
+          const s = v === null || v === undefined ? '' : String(v);
+          return `"${s.replace(/"/g, '""')}"`;
+        };
+        return [
+          headers.map(escapeCell).join(','),
+          ...rows.map((r) => headers.map((h) => escapeCell(r[h])).join(','))
+        ].join('\n');
+      }
+
+      // ==================== VIEWS ====================
+
+      let dashFilter = 'all';
+
+      function renderDashboard(main) {
+        const t = todayISO();
+        const filterCutoff = (() => {
+          if (dashFilter === 'today') return t;
+          if (dashFilter === '7d') return offsetDateISO(-7);
+          if (dashFilter === '30d') return offsetDateISO(-30);
+          return '0000-00-00';
+        })();
+
+        const filteredApts = db.appointments.filter((a) => a.date >= filterCutoff);
+        const filteredBills = db.bills.filter((b) => b.date >= filterCutoff);
+        const filteredCons = db.consultations.filter((c) => c.date >= filterCutoff);
+
+        const todayApts = db.appointments.filter((a) => a.date === t).length;
+        const waitingCount = db.appointments.filter((a) => a.status === 'Waiting' || a.status === 'In Consultation').length;
+        const availBeds = db.beds.filter((b) => b.status === 'Available').length;
+        const totalRevenue = filteredBills.reduce((s, b) => s + Number(b.paid || 0), 0);
+        const pendingPayments = db.bills.reduce((s, b) => s + Math.max(0, Number(b.total || 0) - Number(b.paid || 0)), 0);
+        const totalExpenses = db.expenses.reduce((s, e) => s + Number(e.amount || 0), 0);
+        const lowStockCount = db.medicines.filter((m) => Number(m.stock) <= Number(m.minStock)).length;
+
+        main.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-xs font-semibold text-slate-500">Timeframe:</span>
+              ${['all', '30d', '7d', 'today'].map((f) => {
+                const labels = { all: 'All Records', '30d': 'Last 30 Days', '7d': 'Last 7 Days', today: 'Today' };
+                const active = dashFilter === f ? 'bg-[#0f4c81] text-white border-[#0f4c81]' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50';
+                return `<button type="button" data-dash-filter="${f}" class="px-3 py-1.5 rounded-xl border text-xs font-semibold transition ${active}">${labels[f]}</button>`;
+              }).join('')}
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" id="quickRegBtn" class="px-3 py-1.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 shadow-xs">
+                <i data-lucide="user-plus" class="w-3.5 h-3.5"></i><span>New Patient</span>
+              </button>
+              <button type="button" id="quickAptBtn" class="px-3 py-1.5 rounded-xl bg-[#0f4c81] hover:bg-[#0c3d68] text-white text-xs font-semibold inline-flex items-center gap-1.5 shadow-xs">
+                <i data-lucide="calendar-plus" class="w-3.5 h-3.5"></i><span>Book Appointment</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-3.5">
+            ${kpiCard('Total Patients', db.patients.length, `${db.patients.filter(p => p.regDate === t).length} new today`, 'users', 'text-[#0f4c81] bg-blue-50')}
+            ${kpiCard('Appointments', filteredApts.length, `${todayApts} scheduled today`, 'calendar-check', 'text-teal-700 bg-teal-50')}
+            ${kpiCard('Waiting / Active', waitingCount, `${filteredCons.length} consultations`, 'clock', 'text-amber-700 bg-amber-50')}
+            ${kpiCard('Available Beds', `${availBeds}/${db.beds.length}`, `${db.admissions.filter(a => a.status === 'Admitted').length} active inpatients`, 'bed-double', 'text-indigo-700 bg-indigo-50')}
+            ${kpiCard('Revenue Collected', formatINR(totalRevenue), `Pending: ${formatINR(pendingPayments)}`, 'indian-rupee', 'text-emerald-700 bg-emerald-50')}
+            ${kpiCard('Pharmacy & Expenses', formatINR(totalExpenses), `${lowStockCount} low-stock alerts`, 'alert-triangle', lowStockCount > 0 ? 'text-rose-700 bg-rose-50' : 'text-slate-700 bg-slate-100')}
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
+              <div class="flex items-center justify-between mb-3">
+                <h3 class="text-sm font-bold text-slate-900">Department-wise Appointments</h3>
+                <span class="text-[11px] text-slate-400">Live from persisted records</span>
+              </div>
+              <div class="relative h-64"><canvas id="chartDept"></canvas></div>
+            </div>
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
+              <div class="flex items-center justify-between mb-3">
+                <h3 class="text-sm font-bold text-slate-900">Financial Overview (Collected vs Pending vs Expenses)</h3>
+                <span class="text-[11px] text-slate-400">INR (₹)</span>
+              </div>
+              <div class="relative h-64"><canvas id="chartFinance"></canvas></div>
+            </div>
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
+              <div class="flex items-center justify-between mb-3">
+                <h3 class="text-sm font-bold text-slate-900">Patient Age &amp; Gender Distribution</h3>
+                <span class="text-[11px] text-slate-400">Demographics</span>
+              </div>
+              <div class="relative h-64"><canvas id="chartDemo"></canvas></div>
+            </div>
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
+              <div class="flex items-center justify-between mb-3">
+                <h3 class="text-sm font-bold text-slate-900">Bed Occupancy &amp; Status</h3>
+                <span class="text-[11px] text-slate-400">All Wards</span>
+              </div>
+              <div class="relative h-64"><canvas id="chartBeds"></canvas></div>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="text-sm font-bold text-slate-900">Today's Appointment Queue</h3>
+              <button type="button" id="viewAllAptsBtn" class="text-xs font-semibold text-[#0f4c81] hover:underline">Manage All &rarr;</button>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs">
+                <thead class="bg-slate-50 text-slate-500 border-b border-slate-200">
+                  <tr>
+                    <th class="py-2.5 px-3 font-semibold">ID</th>
+                    <th class="py-2.5 px-3 font-semibold">Patient</th>
+                    <th class="py-2.5 px-3 font-semibold">Doctor</th>
+                    <th class="py-2.5 px-3 font-semibold">Time</th>
+                    <th class="py-2.5 px-3 font-semibold">Complaint</th>
+                    <th class="py-2.5 px-3 font-semibold">Status</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                  ${db.appointments.slice(0, 6).map((a) => `
+                    <tr class="hover:bg-slate-50">
+                      <td class="py-2.5 px-3 font-mono font-semibold text-slate-700">${esc(a.id)}</td>
+                      <td class="py-2.5 px-3 font-medium text-slate-900">${esc(a.patientName)}</td>
+                      <td class="py-2.5 px-3 text-slate-600">${esc(a.doctorName)}</td>
+                      <td class="py-2.5 px-3 text-slate-600">${esc(a.date)} ${esc(a.time)}</td>
+                      <td class="py-2.5 px-3 text-slate-600">${esc(a.complaint)}</td>
+                      <td class="py-2.5 px-3">${statusBadge(a.status)}</td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        `;
+
+        main.querySelectorAll('[data-dash-filter]').forEach((b) => {
+          b.addEventListener('click', () => {
+            dashFilter = b.dataset.dashFilter;
+            renderCurrentView();
+          });
+        });
+        document.getElementById('quickRegBtn').addEventListener('click', () => { setActiveView('patients'); openPatientModal(); });
+        document.getElementById('quickAptBtn').addEventListener('click', () => { setActiveView('appointments'); openAppointmentModal(); });
+        document.getElementById('viewAllAptsBtn').addEventListener('click', () => setActiveView('appointments'));
+
+        // Build Charts
+        if (window.Chart) {
+          const deptCounts = {};
+          filteredApts.forEach((a) => { deptCounts[a.department] = (deptCounts[a.department] || 0) + 1; });
+          chartInstances.push(new Chart(document.getElementById('chartDept'), {
+            type: 'bar',
+            data: {
+              labels: Object.keys(deptCounts),
+              datasets: [{ label: 'Appointments', data: Object.values(deptCounts), backgroundColor: '#0f4c81', borderRadius: 6 }]
+            },
+            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+          }));
+
+          chartInstances.push(new Chart(document.getElementById('chartFinance'), {
+            type: 'bar',
+            data: {
+              labels: ['Revenue Collected', 'Pending Dues', 'Hospital Expenses'],
+              datasets: [{ label: 'INR (₹)', data: [totalRevenue, pendingPayments, totalExpenses], backgroundColor: ['#0d9488', '#f59e0b', '#e11d48'], borderRadius: 6 }]
+            },
+            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+          }));
+
+          const genderCounts = { Male: 0, Female: 0, Other: 0 };
+          db.patients.forEach((p) => { genderCounts[p.gender] = (genderCounts[p.gender] || 0) + 1; });
+          chartInstances.push(new Chart(document.getElementById('chartDemo'), {
+            type: 'doughnut',
+            data: {
+              labels: Object.keys(genderCounts),
+              datasets: [{ data: Object.values(genderCounts), backgroundColor: ['#0f4c81', '#0d9488', '#94a3b8'] }]
+            },
+            options: { responsive: true, maintainAspectRatio: false }
+          }));
+
+          const bedCounts = { Available: 0, Occupied: 0, Maintenance: 0 };
+          db.beds.forEach((b) => { bedCounts[b.status] = (bedCounts[b.status] || 0) + 1; });
+          chartInstances.push(new Chart(document.getElementById('chartBeds'), {
+            type: 'pie',
+            data: {
+              labels: Object.keys(bedCounts),
+              datasets: [{ data: Object.values(bedCounts), backgroundColor: ['#10b981', '#0f4c81', '#f59e0b'] }]
+            },
+            options: { responsive: true, maintainAspectRatio: false }
+          }));
+        }
+      }
+
+      function kpiCard(title, value, sub, icon, iconStyle) {
+        return `
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs flex flex-col justify-between">
+            <div class="flex items-start justify-between gap-2">
+              <span class="text-xs font-semibold text-slate-500">${esc(title)}</span>
+              <div class="w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${iconStyle}">
+                <i data-lucide="${icon}" class="w-4 h-4"></i>
+              </div>
+            </div>
+            <div class="mt-2">
+              <div class="text-xl font-bold text-slate-900">${esc(value)}</div>
+              <div class="text-[11px] text-slate-500 mt-0.5 truncate">${esc(sub)}</div>
+            </div>
+          </div>
+        `;
+      }
+
+      function statusBadge(status) {
+        const map = {
+          Completed: 'bg-teal-100 text-teal-800',
+          Paid: 'bg-teal-100 text-teal-800',
+          Available: 'bg-emerald-100 text-emerald-800',
+          Operational: 'bg-emerald-100 text-emerald-800',
+          Confirmed: 'bg-blue-100 text-blue-800',
+          Scheduled: 'bg-indigo-100 text-indigo-800',
+          'In Consultation': 'bg-purple-100 text-purple-800',
+          Waiting: 'bg-amber-100 text-amber-800',
+          Partial: 'bg-amber-100 text-amber-800',
+          'Sample Collected': 'bg-amber-100 text-amber-800',
+          Occupied: 'bg-blue-100 text-blue-800',
+          Admitted: 'bg-blue-100 text-blue-800',
+          Discharged: 'bg-slate-200 text-slate-700',
+          Cancelled: 'bg-rose-100 text-rose-800',
+          High: 'bg-rose-100 text-rose-800',
+          Maintenance: 'bg-rose-100 text-rose-800'
+        };
+        const cls = map[status] || 'bg-slate-100 text-slate-700';
+        return `<span class="inline-flex px-2 py-0.5 rounded-full text-[11px] font-semibold ${cls}">${esc(status)}</span>`;
+      }
+
+      // ==================== PATIENTS ====================
+      let patientSearch = '';
+
+      function renderPatients(main) {
+        const q = patientSearch.toLowerCase().trim();
+        const rows = db.patients.filter((p) =>
+          !q ||
+          p.name.toLowerCase().includes(q) ||
+          p.uhid.toLowerCase().includes(q) ||
+          p.id.toLowerCase().includes(q) ||
+          p.mobile.includes(q)
+        );
+
+        main.innerHTML = `
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div class="relative flex-1 min-w-[220px] max-w-md">
+                <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                <input id="patientSearchInput" type="text" value="${esc(patientSearch)}" placeholder="Search by UHID, Patient ID, Name or Mobile..." class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-teal-500 focus:outline-none" />
+              </div>
+              <div class="flex items-center gap-2">
+                <button type="button" id="exportPatientsCsv" class="px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 inline-flex items-center gap-1.5">
+                  <i data-lucide="download" class="w-3.5 h-3.5"></i><span>Export CSV</span>
+                </button>
+                <button type="button" id="addPatientBtn" class="px-3.5 py-2 rounded-xl bg-[#0f4c81] hover:bg-[#0c3d68] text-white text-xs font-semibold inline-flex items-center gap-1.5">
+                  <i data-lucide="user-plus" class="w-3.5 h-3.5"></i><span>Register Patient</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs">
+                <thead class="bg-slate-50 text-slate-500 border-b border-slate-200">
+                  <tr>
+                    <th class="py-2.5 px-3 font-semibold">UHID / ID</th>
+                    <th class="py-2.5 px-3 font-semibold">Patient Name</th>
+                    <th class="py-2.5 px-3 font-semibold">Age / Gender</th>
+                    <th class="py-2.5 px-3 font-semibold">Blood</th>
+                    <th class="py-2.5 px-3 font-semibold">Mobile</th>
+                    <th class="py-2.5 px-3 font-semibold">Conditions / Allergies</th>
+                    <th class="py-2.5 px-3 font-semibold">Consent</th>
+                    <th class="py-2.5 px-3 font-semibold text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                  ${rows.map((p) => `
+                    <tr class="hover:bg-slate-50">
+                      <td class="py-2.5 px-3">
+                        <div class="font-mono font-bold text-[#0f4c81]">${esc(p.uhid)}</div>
+                        <div class="text-[11px] text-slate-400">${esc(p.id)}</div>
+                      </td>
+                      <td class="py-2.5 px-3 font-semibold text-slate-900">${esc(p.name)}</td>
+                      <td class="py-2.5 px-3 text-slate-600">${esc(p.age)}y / ${esc(p.gender)}</td>
+                      <td class="py-2.5 px-3 font-semibold text-rose-700">${esc(p.bloodGroup)}</td>
+                      <td class="py-2.5 px-3 font-mono text-slate-600">${esc(p.mobile)}</td>
+                      <td class="py-2.5 px-3 text-slate-600 max-w-[200px] truncate">${esc(p.conditions || 'None')} ${p.allergies && p.allergies !== 'None' ? `• Allergy: ${esc(p.allergies)}` : ''}</td>
+                      <td class="py-2.5 px-3">${statusBadge(p.consent === 'Granted' ? 'Completed' : 'Waiting')}</td>
+                      <td class="py-2.5 px-3 text-right">
+                        <button type="button" data-view-patient="${esc(p.id)}" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-[11px]">Profile</button>
+                      </td>
+                    </tr>
+                  `).join('') || `<tr><td colspan="8" class="py-8 text-center text-slate-400">No matching patients found.</td></tr>`}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        `;
+
+        document.getElementById('patientSearchInput').addEventListener('input', (e) => {
+          patientSearch = e.target.value;
+          renderCurrentView();
+          const el = document.getElementById('patientSearchInput');
+          if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
+        });
+        document.getElementById('addPatientBtn').addEventListener('click', openPatientModal);
+        document.getElementById('exportPatientsCsv').addEventListener('click', () => {
+          downloadFile(`MediHealth_Patients_${todayISO()}.csv`, toCSV(db.patients), 'text/csv');
+          showToast('Patients CSV exported.', 'success');
+        });
+        main.querySelectorAll('[data-view-patient]').forEach((b) => {
+          b.addEventListener('click', () => openPatientProfile(b.dataset.viewPatient));
+        });
+      }
+
+      function openPatientModal() {
+        openModal('Register New Patient', `
+          <form id="newPatientForm" class="space-y-3 text-xs">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div><label class="font-semibold text-slate-700">Full Name *</label><input name="name" required class="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300" /></div>
+              <div><label class="font-semibold text-slate-700">Father's / Husband's Name</label><input name="guardian" class="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300" /></div>
+              <div><label class="font-semibold text-slate-700">Age *</label><input name="age" type="number" min="0" max="125" required class="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300" /></div>
+              <div><label class="font-semibold text-slate-700">Gender *</label>
+                <select name="gender" class="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300">
+                  <option>Male</option><option>Female</option><option>Other</option>
+                </select>
+              </div>
+              <div><label class="font-semibold text-slate-700">Mobile Number *</label><input name="mobile" required pattern="[0-9]{10}" placeholder="10-digit mobile" class="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300" /></div>
+              <div><label class="font-semibold text-slate-700">Blood Group</label>
+                <select name="bloodGroup" class="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300">
+                  <option>O+</option><option>A+</option><option>B+</option><option>AB+</option><option>O-</option><option>A-</option><option>B-</option><option>AB-</option>
+                </select>
+              </div>
+              <div><label class="font-semibold text-slate-700">City</label><input name="city" value="New Delhi" class="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300" /></div>
+              <div><label class="font-semibold text-slate-700">Emergency Contact</label><input name="emergencyName" class="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300" /></div>
+              <div><label class="font-semibold text-slate-700">Known Allergies</label><input name="allergies" value="None" class="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300" /></div>
+              <div><label class="font-semibold text-slate-700">Existing Medical Conditions</label><input name="conditions" value="None" class="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300" /></div>
+              <div><label class="font-semibold text-slate-700">Current Medications</label><input name="medications" value="None" class="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300" /></div>
+              <div><label class="font-semibold text-slate-700">Data Consent Status</label>
+                <select name="consent" class="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300">
+                  <option value="Granted">Granted</option><option value="Pending">Pending</option>
+                </select>
+              </div>
+            </div>
+            <div class="pt-3 flex justify-end gap-2">
+              <button type="button" id="cancelPatBtn" class="px-4 py-2 rounded-lg border border-slate-300 text-slate-700 font-semibold">Cancel</button>
+              <button type="submit" class="px-4 py-2 rounded-lg bg-[#0f4c81] text-white font-semibold">Save Patient</button>
+            </div>
+          </form>
+        `);
+        document.getElementById('cancelPatBtn').addEventListener('click', closeModal);
+        document.getElementById('newPatientForm').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const fd = new FormData(e.target);
+          const mobile = fd.get('mobile').trim();
+          const name = fd.get('name').trim();
+          const dup = db.patients.find((p) => p.mobile === mobile && p.name.toLowerCase() === name.toLowerCase());
+          if (dup) {
+            showToast(`Duplicate patient prevented: ${dup.uhid} already exists!`, 'warning');
+            return;
+          }
+          const id = generateId('PAT', db.patients);
+          const uhid = generateId('MH-UHID', db.patients);
+          db.patients.unshift({
+            id, uhid,
+            name,
+            guardian: fd.get('guardian'),
+            dob: '',
+            age: Number(fd.get('age')),
+            gender: fd.get('gender'),
+            bloodGroup: fd.get('bloodGroup'),
+            mobile,
+            altMobile: '',
+            email: '',
+            address: fd.get('city'),
+            city: fd.get('city'),
+            state: 'Delhi',
+            pin: '',
+            emergencyName: fd.get('emergencyName'),
+            emergencyPhone: '',
+            relation: 'Family',
+            occupation: '',
+            regDate: todayISO(),
+            type: 'New',
+            maritalStatus: 'Single',
+            language: 'Hindi/English',
+            consent: fd.get('consent'),
+            allergies: fd.get('allergies'),
+            conditions: fd.get('conditions'),
+            surgeries: 'None',
+            chronic: fd.get('conditions'),
+            medications: fd.get('medications'),
+            familyHistory: 'None',
+            lifestyle: 'Standard',
+            riskFactors: 'Low'
+          });
+          saveDB('PATIENT_REGISTER', `Registered patient ${uhid} (${name})`);
+          closeModal();
+          showToast(`Patient ${uhid} registered!`, 'success');
+          renderCurrentView();
+        });
+      }
+
+      function openPatientProfile(pid) {
+        const p = db.patients.find((x) => x.id === pid);
+        if (!p) return;
+        const apts = db.appointments.filter((a) => a.patientId === pid);
+        const cons = db.consultations.filter((c) => c.patientId === pid);
+        const vits = db.vitals.filter((v) => v.patientId === pid);
+        const labs = db.labOrders.filter((l) => l.patientId === pid);
+
+        openModal(`Patient Profile — ${p.uhid}`, `
+          <div class="space-y-4 text-xs">
+            <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+              <div><span class="text-slate-400 block">Full Name</span><strong class="text-slate-900">${esc(p.name)}</strong></div>
+              <div><span class="text-slate-400 block">Age / Gender</span><strong>${esc(p.age)} yrs / ${esc(p.gender)}</strong></div>
+              <div><span class="text-slate-400 block">Blood Group</span><strong class="text-rose-700">${esc(p.bloodGroup)}</strong></div>
+              <div><span class="text-slate-400 block">Mobile</span><strong>${esc(p.mobile)}</strong></div>
+              <div><span class="text-slate-400 block">Allergies</span><strong class="text-amber-700">${esc(p.allergies)}</strong></div>
+              <div><span class="text-slate-400 block">Conditions</span><strong>${esc(p.conditions)}</strong></div>
+            </div>
+            <div>
+              <h4 class="font-bold text-slate-800 mb-2">Clinical Visit Timeline (${apts.length} Appointments, ${cons.length} Consultations, ${vits.length} Vitals, ${labs.length} Labs)</h4>
+              <div class="space-y-2 max-h-60 overflow-y-auto">
+                ${cons.map((c) => `<div class="p-3 rounded-xl border border-slate-200 bg-white"><strong>${esc(c.date)} — Consultation (${esc(c.id)})</strong><div class="text-slate-600 mt-0.5">Dx: ${esc(c.confirmedDx || c.provisionalDx)} | Plan: ${esc(c.treatmentPlan)}</div></div>`).join('')}
+                ${labs.map((l) => `<div class="p-3 rounded-xl border border-slate-200 bg-white"><strong>${esc(l.collectionDate)} — Lab: ${esc(l.testName)}</strong><div class="text-slate-600 mt-0.5">Result: ${esc(l.resultValue || 'Pending')} ${esc(l.units)} (${esc(l.status)})</div></div>`).join('')}
+                ${(!cons.length && !labs.length) ? '<p class="text-slate-400">No clinical records logged yet.</p>' : ''}
+              </div>
+            </div>
+            <div class="flex justify-end gap-2 pt-2">
+              <button type="button" id="printPatBtn" class="px-4 py-2 rounded-lg bg-[#0f4c81] text-white font-semibold">Print Summary</button>
+            </div>
+          </div>
+        `);
+        document.getElementById('printPatBtn').addEventListener('click', () => window.print());
+      }
+
+      // ==================== APPOINTMENTS ====================
+      function renderAppointments(main) {
+        main.innerHTML = `
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div class="text-xs text-slate-500">Total Appointments: <strong class="text-slate-900">${db.appointments.length}</strong></div>
+              <button type="button" id="newAptBtn" class="px-3.5 py-2 rounded-xl bg-[#0f4c81] hover:bg-[#0c3d68] text-white text-xs font-semibold inline-flex items-center gap-1.5">
+                <i data-lucide="calendar-plus" class="w-3.5 h-3.5"></i><span>Book Appointment</span>
+              </button>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs">
+                <thead class="bg-slate-50 text-slate-500 border-b border-slate-200">
+                  <tr>
+                    <th class="py-2.5 px-3 font-semibold">ID</th>
+                    <th class="py-2.5 px-3 font-semibold">Patient</th>
+                    <th class="py-2.5 px-3 font-semibold">Doctor / Dept</th>
+                    <th class="py-2.5 px-3 font-semibold">Date &amp; Time</th>
+                    <th class="py-2.5 px-3 font-semibold">Complaint</th>
+                    <th class="py-2.5 px-3 font-semibold">Status</th>
+                    <th class="py-2.5 px-3 font-semibold text-right">Update Status</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                  ${db.appointments.map((a) => `
+                    <tr class="hover:bg-slate-50">
+                      <td class="py-2.5 px-3 font-mono font-bold text-slate-700">${esc(a.id)}</td>
+                      <td class="py-2.5 px-3 font-semibold text-slate-900">${esc(a.patientName)}</td>
+                      <td class="py-2.5 px-3">${esc(a.doctorName)}<div class="text-[11px] text-slate-400">${esc(a.department)}</div></td>
+                      <td class="py-2.5 px-3 font-mono">${esc(a.date)} ${esc(a.time)}</td>
+                      <td class="py-2.5 px-3 text-slate-600">${esc(a.complaint)}</td>
+                      <td class="py-2.5 px-3">${statusBadge(a.status)}</td>
+                      <td class="py-2.5 px-3 text-right">
+                        <select data-apt-status="${esc(a.id)}" class="px-2 py-1 rounded-lg border border-slate-300 text-[11px] bg-white">
+                          ${['Scheduled', 'Confirmed', 'Checked In', 'Waiting', 'In Consultation', 'Completed', 'Cancelled', 'No Show'].map((s) => `<option value="${s}" ${a.status === s ? 'selected' : ''}>${s}</option>`).join('')}
+                        </select>
+                      </td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        `;
+        document.getElementById('newAptBtn').addEventListener('click', openAppointmentModal);
+        main.querySelectorAll('[data-apt-status]').forEach((sel) => {
+          sel.addEventListener('change', (e) => {
+            const apt = db.appointments.find((x) => x.id === sel.dataset.aptStatus);
+            if (apt) {
+              apt.status = e.target.value;
+              saveDB('APPOINTMENT_STATUS', `${apt.id} changed to ${apt.status}`);
+              showToast(`Appointment ${apt.id} updated to ${apt.status}`, 'success');
+              renderCurrentView();
+            }
+          });
+        });
+      }
+
+      function openAppointmentModal() {
+        openModal('Book Appointment', `
+          <form id="newAptForm" class="space-y-3 text-xs">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div><label class="font-semibold text-slate-700">Patient *</label>
+                <select name="patientId" required class="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300">
+                  ${db.patients.map((p) => `<option value="${esc(p.id)}">${esc(p.name)} (${esc(p.uhid)})</option>`).join('')}
+                </select>
+              </div>
+              <div><label class="font-semibold text-slate-700">Doctor *</label>
+                <select name="doctorId" required class="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300">
+                  ${db.doctors.map((d) => `<option value="${esc(d.id)}">${esc(d.name)} — ${esc(d.department)}</option>`).join('')}
+                </select>
+              </div>
+              <div><label class="font-semibold text-slate-700">Date *</label><input name="date" type="date" value="${todayISO()}" required class="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300" /></div>
+              <div><label class="font-semibold text-slate-700">Time Slot *</label><input name="time" type="time" value="11:30" required class="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300" /></div>
+              <div><label class="font-semibold text-slate-700">Visit Type</label>
+                <select name="type" class="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300"><option>First Visit</option><option>Follow-up</option></select>
+              </div>
+              <div><label class="font-semibold text-slate-700">Chief Complaint *</label><input name="complaint" required placeholder="e.g. Fever, Chest check" class="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300" /></div>
+            </div>
+            <div class="pt-3 flex justify-end gap-2">
+              <button type="button" id="cancelAptBtn" class="px-4 py-2 rounded-lg border border-slate-300 text-slate-700 font-semibold">Cancel</button>
+              <button type="submit" class="px-4 py-2 rounded-lg bg-[#0f4c81] text-white font-semibold">Confirm Booking</button>
+            </div>
+          </form>
+        `);
+        document.getElementById('cancelAptBtn').addEventListener('click', closeModal);
+        document.getElementById('newAptForm').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const fd = new FormData(e.target);
+          const doctorId = fd.get('doctorId');
+          const date = fd.get('date');
+          const time = fd.get('time');
+          const conflict = db.appointments.find((a) => a.doctorId === doctorId && a.date === date && a.time === time && a.status !== 'Cancelled');
+          if (conflict) {
+            showToast(`Slot conflict! ${conflict.doctorName} already booked at ${time} on ${date}.`, 'error');
+            return;
+          }
+          const pat = db.patients.find((p) => p.id === fd.get('patientId'));
+          const doc = db.doctors.find((d) => d.id === doctorId);
+          const id = generateId('APT', db.appointments);
+          db.appointments.unshift({
+            id,
+            patientId: pat.id,
+            patientName: pat.name,
+            doctorId: doc.id,
+            doctorName: doc.name,
+            department: doc.department,
+            date, time,
+            type: fd.get('type'),
+            complaint: fd.get('complaint'),
+            symptoms: '',
+            status: 'Scheduled',
+            cancelReason: '',
+            followUpDate: ''
+          });
+          saveDB('APPOINTMENT_BOOK', `Booked ${id} for ${pat.name} with ${doc.name}`);
+          closeModal();
+          showToast(`Appointment ${id} booked!`, 'success');
+          renderCurrentView();
+        });
+      }
+
+      // ==================== CONSULTATIONS ====================
+      function renderConsultations(main) {
+        main.innerHTML = `
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-4">
+            <div class="flex items-center justify-between">
+              <span class="text-xs text-slate-500">Historical Electronic Medical Records (Immutable revision timestamps)</span>
+              <button type="button" id="newConBtn" class="px-3.5 py-2 rounded-xl bg-[#0f4c81] text-white text-xs font-semibold inline-flex items-center gap-1.5">
+                <i data-lucide="file-plus-2" class="w-3.5 h-3.5"></i><span>New Consultation</span>
+              </button>
+            </div>
+            <div class="space-y-3">
+              ${db.consultations.map((c) => `
+                <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/50 space-y-2 text-xs">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="font-bold text-slate-900">${esc(c.id)} — ${esc(patientName(c.patientId))}</div>
+                    <div class="text-slate-500">${esc(doctorName(c.doctorId))} • ${esc(c.date)}</div>
+                  </div>
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-slate-700">
+                    <div><strong>Chief Complaint:</strong> ${esc(c.chiefComplaint)}</div>
+                    <div><strong>Diagnosis (ICD-10: ${esc(c.icd10 || 'N/A')}):</strong> ${esc(c.confirmedDx || c.provisionalDx)}</div>
+                    <div><strong>Treatment Plan:</strong> ${esc(c.treatmentPlan)}</div>
+                    <div><strong>Clinical Notes:</strong> ${esc(c.notes)}</div>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+        document.getElementById('newConBtn').addEventListener('click', () => {
+          openModal('Record Doctor Consultation (EMR)', `
+            <form id="newConForm" class="space-y-3 text-xs">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div><label class="font-semibold">Patient</label><select name="patientId" class="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300">${db.patients.map(p => `<option value="${esc(p.id)}">${esc(p.name)} (${esc(p.uhid)})</option>`).join('')}</select></div>
+                <div><label class="font-semibold">Doctor</label><select name="doctorId" class="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300">${db.doctors.map(d => `<option value="${esc(d.id)}">${esc(d.name)}</option>`).join('')}</select></div>
+                <div><label class="font-semibold">Chief Complaint *</label><input name="chiefComplaint" required class="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300" /></div>
+                <div><label class="font-semibold">ICD-10 Code</label><input name="icd10" placeholder="e.g. J06.9" class="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300" /></div>
+                <div><label class="font-semibold">Confirmed Diagnosis *</label><input name="confirmedDx" required class="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300" /></div>
+                <div><label class="font-semibold">Prescribed Medicines</label><input name="medicines" class="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300" /></div>
+              </div>
+              <div><label class="font-semibold">Treatment Plan *</label><textarea name="treatmentPlan" required rows="2" class="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300"></textarea></div>
+              <div><label class="font-semibold">Doctor's Clinical Notes</label><textarea name="notes" rows="2" class="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300"></textarea></div>
+              <div class="flex justify-end gap-2"><button type="submit" class="px-4 py-2 rounded-lg bg-[#0f4c81] text-white font-semibold">Save Consultation</button></div>
+            </form>
+          `);
+          document.getElementById('newConForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const fd = new FormData(e.target);
+            const id = generateId('CON', db.consultations);
+            db.consultations.unshift({
+              id,
+              patientId: fd.get('patientId'),
+              appointmentId: '',
+              doctorId: fd.get('doctorId'),
+              date: todayISO(),
+              chiefComplaint: fd.get('chiefComplaint'),
+              hpi: '', exam: '', symptoms: fd.get('chiefComplaint'),
+              provisionalDx: fd.get('confirmedDx'),
+              confirmedDx: fd.get('confirmedDx'),
+              icd10: fd.get('icd10'),
+              treatmentPlan: fd.get('treatmentPlan'),
+              notes: fd.get('notes'),
+              investigations: '',
+              medicines: fd.get('medicines'),
+              followUp: ''
+            });
+            saveDB('CONSULTATION_ADD', `Added EMR consultation ${id}`);
+            closeModal();
+            showToast(`Consultation ${id} saved.`, 'success');
+            renderCurrentView();
+          });
+        });
+      }
+
+      // ==================== VITALS ====================
+      function renderVitals(main) {
+        main.innerHTML = `
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-4">
+            <div class="flex items-center justify-between">
+              <span class="text-xs text-slate-500">Out-of-range vitals are automatically flagged for clinician review (non-diagnostic).</span>
+              <button type="button" id="newVitalBtn" class="px-3.5 py-2 rounded-xl bg-[#0f4c81] text-white text-xs font-semibold inline-flex items-center gap-1.5">
+                <i data-lucide="activity" class="w-3.5 h-3.5"></i><span>Record Vitals</span>
+              </button>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs">
+                <thead class="bg-slate-50 text-slate-500 border-b border-slate-200">
+                  <tr>
+                    <th class="py-2.5 px-3">Date/Time</th>
+                    <th class="py-2.5 px-3">Patient</th>
+                    <th class="py-2.5 px-3">BP (mmHg)</th>
+                    <th class="py-2.5 px-3">HR / RR</th>
+                    <th class="py-2.5 px-3">Temp (°F)</th>
+                    <th class="py-2.5 px-3">SpO2</th>
+                    <th class="py-2.5 px-3">BMI</th>
+                    <th class="py-2.5 px-3">Glucose</th>
+                    <th class="py-2.5 px-3">Flag</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                  ${db.vitals.map((v) => {
+                    const abnormal = v.systolic >= 140 || v.temp >= 100.4 || v.spo2 < 94 || v.glucose >= 140;
+                    return `
+                      <tr class="hover:bg-slate-50">
+                        <td class="py-2.5 px-3 font-mono">${esc(v.dateTime)}</td>
+                        <td class="py-2.5 px-3 font-semibold">${esc(patientName(v.patientId))}</td>
+                        <td class="py-2.5 px-3 font-mono">${esc(v.systolic)}/${esc(v.diastolic)}</td>
+                        <td class="py-2.5 px-3">${esc(v.hr)} / ${esc(v.rr)}</td>
+                        <td class="py-2.5 px-3">${esc(v.temp)}°F</td>
+                        <td class="py-2.5 px-3">${esc(v.spo2)}%</td>
+                        <td class="py-2.5 px-3">${esc(v.bmi)}</td>
+                        <td class="py-2.5 px-3">${esc(v.glucose)} mg/dL</td>
+                        <td class="py-2.5 px-3">${abnormal ? statusBadge('High') : statusBadge('Completed')}</td>
+                      </tr>
+                    `;
+                  }).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        `;
+        document.getElementById('newVitalBtn').addEventListener('click', () => {
+          openModal('Record Patient Vitals', `
+            <form id="newVitalForm" class="space-y-3 text-xs">
+              <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                <div class="col-span-2 sm:col-span-3"><label class="font-semibold">Patient</label><select name="patientId" class="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300">${db.patients.map(p => `<option value="${esc(p.id)}">${esc(p.name)} (${esc(p.uhid)})</option>`).join('')}</select></div>
+                <div><label class="font-semibold">Systolic BP</label><input name="systolic" type="number" value="120" required class="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300" /></div>
+                <div><label class="font-semibold">Diastolic BP</label><input name="diastolic" type="number" value="80" required class="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300" /></div>
+                <div><label class="font-semibold">Heart Rate</label><input name="hr" type="number" value="76" required class="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300" /></div>
+                <div><label class="font-semibold">Temp (°F)</label><input name="temp" type="number" step="0.1" value="98.6" required class="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300" /></div>
+                <div><label class="font-semibold">SpO2 (%)</label><input name="spo2" type="number" value="98" required class="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300" /></div>
+                <div><label class="font-semibold">Glucose (mg/dL)</label><input name="glucose" type="number" value="100" required class="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300" /></div>
+                <div><label class="font-semibold">Height (cm)</label><input name="height" type="number" value="170" required class="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300" /></div>
+                <div><label class="font-semibold">Weight (kg)</label><input name="weight" type="number" value="68" required class="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300" /></div>
+                <div><label class="font-semibold">Recorded By</label><input name="recordedBy" value="Nurse Rekha" class="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300" /></div>
+              </div>
+              <div class="flex justify-end"><button type="submit" class="px-4 py-2 rounded-lg bg-[#0f4c81] text-white font-semibold">Save Vitals</button></div>
+            </form>
+          `);
+          document.getElementById('newVitalForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const fd = new FormData(e.target);
+            const h = Number(fd.get('height')) / 100;
+            const w = Number(fd.get('weight'));
+            const bmi = h > 0 ? (w / (h * h)).toFixed(1) : '0';
+            const id = generateId('VIT', db.vitals);
+            db.vitals.unshift({
+              id,
+              patientId: fd.get('patientId'),
+              dateTime: `${todayISO()} ${new Date().toTimeString().slice(0, 5)}`,
+              systolic: Number(fd.get('systolic')),
+              diastolic: Number(fd.get('diastolic')),
+              hr: Number(fd.get('hr')),
+              rr: 16,
+              temp: Number(fd.get('temp')),
+              spo2: Number(fd.get('spo2')),
+              height: Number(fd.get('height')),
+              weight: w,
+              bmi: Number(bmi),
+              glucose: Number(fd.get('glucose')),
+              pain: 0,
+              consciousness: 'Alert',
+              recordedBy: fd.get('recordedBy'),
+              notes: ''
+            });
+            saveDB('VITALS_ADD', `Recorded vitals ${id}`);
+            closeModal();
+            showToast(`Vitals ${id} recorded (BMI ${bmi}).`, 'success');
+            renderCurrentView();
+          });
+        });
+      }
+
+      // ==================== LABORATORY ====================
+      function renderLaboratory(main) {
+        main.innerHTML = `
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-4">
+            <div class="flex items-center justify-between">
+              <span class="text-xs text-slate-500">Diagnostic Orders &amp; Structured Results</span>
+              <button type="button" id="newLabBtn" class="px-3.5 py-2 rounded-xl bg-[#0f4c81] text-white text-xs font-semibold inline-flex items-center gap-1.5">
+                <i data-lucide="flask-conical" class="w-3.5 h-3.5"></i><span>New Lab Order</span>
+              </button>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs">
+                <thead class="bg-slate-50 text-slate-500 border-b border-slate-200">
+                  <tr>
+                    <th class="py-2.5 px-3">Order ID</th>
+                    <th class="py-2.5 px-3">Patient</th>
+                    <th class="py-2.5 px-3">Investigation</th>
+                    <th class="py-2.5 px-3">Date</th>
+                    <th class="py-2.5 px-3">Result</th>
+                    <th class="py-2.5 px-3">Status</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                  ${db.labOrders.map((l) => `
+                    <tr class="hover:bg-slate-50">
+                      <td class="py-2.5 px-3 font-mono font-bold">${esc(l.id)}</td>
+                      <td class="py-2.5 px-3 font-semibold">${esc(patientName(l.patientId))}</td>
+                      <td class="py-2.5 px-3">${esc(l.testName)} <span class="text-slate-400">(${esc(l.sampleType)})</span></td>
+                      <td class="py-2.5 px-3">${esc(l.collectionDate)}</td>
+                      <td class="py-2.5 px-3">${esc(l.resultValue || 'Awaiting')} ${esc(l.units)}</td>
+                      <td class="py-2.5 px-3">${statusBadge(l.status)}</td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        `;
+        document.getElementById('newLabBtn').addEventListener('click', () => {
+          openModal('Order Laboratory Investigation', `
+            <form id="newLabForm" class="space-y-3 text-xs">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div><label class="font-semibold">Patient</label><select name="patientId" class="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300">${db.patients.map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')}</select></div>
+                <div><label class="font-semibold">Ordering Doctor</label><select name="doctorId" class="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300">${db.doctors.map(d => `<option value="${esc(d.id)}">${esc(d.name)}</option>`).join('')}</select></div>
+                <div><label class="font-semibold">Investigation</label>
+                  <select name="testName" class="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300">
+                    <option>Complete Blood Count (CBC)</option><option>Blood Sugar (Fasting)</option><option>HbA1c</option><option>Lipid Profile</option><option>Liver Function Test</option><option>Kidney Function Test</option><option>Thyroid Function Test</option><option>ECG</option><option>X-Ray</option><option>Ultrasound</option>
+                  </select>
+                </div>
+                <div><label class="font-semibold">Sample Type</label><input name="sampleType" value="Blood / Serum" class="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300" /></div>
+              </div>
+              <div class="flex justify-end"><button type="submit" class="px-4 py-2 rounded-lg bg-[#0f4c81] text-white font-semibold">Create Lab Order</button></div>
+            </form>
+          `);
+          document.getElementById('newLabForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const fd = new FormData(e.target);
+            const id = generateId('LAB', db.labOrders);
+            db.labOrders.unshift({
+              id,
+              patientId: fd.get('patientId'),
+              doctorId: fd.get('doctorId'),
+              testName: fd.get('testName'),
+              testCode: 'TST-' + db.labOrders.length,
+              sampleType: fd.get('sampleType'),
+              collectionDate: todayISO(),
+              status: 'Sample Collected',
+              technician: 'Tech Arjun',
+              resultValue: '',
+              units: '',
+              refRange: '',
+              abnormal: 'Pending',
+              verifiedBy: ''
+            });
+            saveDB('LAB_ORDER', `Created lab order ${id}`);
+            closeModal();
+            showToast(`Lab order ${id} created.`, 'success');
+            renderCurrentView();
+          });
+        });
+      }
+
+      // ==================== PHARMACY & PRESCRIPTIONS ====================
+      function renderPharmacy(main) {
+        main.innerHTML = `
+          <div class="space-y-5">
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-4">
+              <div class="flex items-center justify-between">
+                <h3 class="text-sm font-bold text-slate-900">Pharmacy Inventory &amp; Stock Alerts</h3>
+                <button type="button" id="addMedBtn" class="px-3.5 py-2 rounded-xl bg-[#0f4c81] text-white text-xs font-semibold">Add Medicine</button>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs">
+                  <thead class="bg-slate-50 text-slate-500 border-b border-slate-200">
+                    <tr>
+                      <th class="py-2.5 px-3">Medicine</th>
+                      <th class="py-2.5 px-3">Batch</th>
+                      <th class="py-2.5 px-3">Expiry</th>
+                      <th class="py-2.5 px-3">Price (₹)</th>
+                      <th class="py-2.5 px-3">Stock / Min</th>
+                      <th class="py-2.5 px-3">Alert</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-100">
+                    ${db.medicines.map((m) => {
+                      const low = Number(m.stock) <= Number(m.minStock);
+                      return `
+                        <tr class="hover:bg-slate-50">
+                          <td class="py-2.5 px-3 font-semibold">${esc(m.name)} <div class="text-[11px] font-normal text-slate-400">${esc(m.generic)} • ${esc(m.manufacturer)}</div></td>
+                          <td class="py-2.5 px-3 font-mono">${esc(m.batch)}</td>
+                          <td class="py-2.5 px-3">${esc(m.expiry)}</td>
+                          <td class="py-2.5 px-3">${formatINR(m.sellingPrice)}</td>
+                          <td class="py-2.5 px-3 font-bold">${esc(m.stock)} / ${esc(m.minStock)}</td>
+                          <td class="py-2.5 px-3">${low ? statusBadge('High') : statusBadge('Completed')}</td>
+                        </tr>
+                      `;
+                    }).join('')}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-3">
+              <h3 class="text-sm font-bold text-slate-900">Recent Prescriptions</h3>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+                ${db.prescriptions.map((rx) => `
+                  <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/60">
+                    <div class="flex justify-between font-bold text-slate-900"><span>${esc(rx.id)} — ${esc(rx.medicineName)}</span><span>${esc(rx.date)}</span></div>
+                    <div class="text-slate-600 mt-1">Patient: ${esc(patientName(rx.patientId))} • ${esc(doctorName(rx.doctorId))}</div>
+                    <div class="text-slate-500 mt-1">${esc(rx.dosage)} • ${esc(rx.frequency)} • ${esc(rx.duration)} (${esc(rx.instructions)})</div>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          </div>
+        `;
+        document.getElementById('addMedBtn').addEventListener('click', () => {
+          openModal('Add Pharmacy Stock', `
+            <form id="newMedForm" class="space-y-3 text-xs">
+              <div class="grid grid-cols-2 gap-3">
+                <div><label class="font-semibold">Medicine Name *</label><input name="name" required class="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300" /></div>
+                <div><label class="font-semibold">Generic Name</label><input name="generic" class="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300" /></div>
+                <div><label class="font-semibold">Batch No</label><input name="batch" required class="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300" /></div>
+                <div><label class="font-semibold">Expiry Date</label><input name="expiry" type="date" required class="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300" /></div>
+                <div><label class="font-semibold">Selling Price (₹)</label><input name="sellingPrice" type="number" step="0.5" required class="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300" /></div>
+                <div><label class="font-semibold">Stock Qty</label><input name="stock" type="number" required class="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300" /></div>
+              </div>
+              <div class="flex justify-end"><button type="submit" class="px-4 py-2 rounded-lg bg-[#0f4c81] text-white font-semibold">Add Medicine</button></div>
+            </form>
+          `);
+          document.getElementById('newMedForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const fd = new FormData(e.target);
+            const id = generateId('MED', db.medicines);
+            db.medicines.unshift({
+              id,
+              name: fd.get('name'),
+              generic: fd.get('generic'),
+              manufacturer: 'Standard',
+              batch: fd.get('batch'),
+              expiry: fd.get('expiry'),
+              purchasePrice: Number(fd.get('sellingPrice')) * 0.6,
+              sellingPrice: Number(fd.get('sellingPrice')),
+              stock: Number(fd.get('stock')),
+              minStock: 50,
+              supplier: 'MedSupply India'
+            });
+            saveDB('PHARMACY_ADD', `Added medicine ${id}`);
+            closeModal();
+            showToast('Medicine added to inventory.', 'success');
+            renderCurrentView();
+          });
+        });
+      }
+
+      // ==================== ADMISSIONS & BEDS ====================
+      function renderAdmissions(main) {
+        main.innerHTML = `
+          <div class="space-y-5">
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-4">
+              <div class="flex items-center justify-between">
+                <h3 class="text-sm font-bold text-slate-900">Ward &amp; Bed Availability Grid</h3>
+                <button type="button" id="admitPatBtn" class="px-3.5 py-2 rounded-xl bg-[#0f4c81] text-white text-xs font-semibold">Admit Patient</button>
+              </div>
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                ${db.beds.map((b) => `
+                  <div class="p-3.5 rounded-xl border ${b.status === 'Available' ? 'border-emerald-200 bg-emerald-50/50' : b.status === 'Occupied' ? 'border-blue-200 bg-blue-50/50' : 'border-amber-200 bg-amber-50/50'} text-xs">
+                    <div class="flex items-center justify-between font-bold text-slate-900">
+                      <span>${esc(b.number)}</span>
+                      ${statusBadge(b.status)}
+                    </div>
+                    <div class="text-slate-500 mt-1">${esc(b.ward)} • ${formatINR(b.rate)}/day</div>
+                    <div class="text-[11px] font-medium text-slate-700 mt-1.5 truncate">${b.patientId ? esc(patientName(b.patientId)) : 'Ready for admission'}</div>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-3">
+              <h3 class="text-sm font-bold text-slate-900">Inpatient Admissions &amp; Discharges</h3>
+              <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs">
+                  <thead class="bg-slate-50 text-slate-500 border-b border-slate-200">
+                    <tr>
+                      <th class="py-2.5 px-3">Admission ID</th>
+                      <th class="py-2.5 px-3">Patient</th>
+                      <th class="py-2.5 px-3">Ward / Bed</th>
+                      <th class="py-2.5 px-3">Admit Date</th>
+                      <th class="py-2.5 px-3">Diagnosis</th>
+                      <th class="py-2.5 px-3">Status</th>
+                      <th class="py-2.5 px-3 text-right">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-100">
+                    ${db.admissions.map((a) => `
+                      <tr class="hover:bg-slate-50">
+                        <td class="py-2.5 px-3 font-mono font-bold">${esc(a.id)}</td>
+                        <td class="py-2.5 px-3 font-semibold">${esc(patientName(a.patientId))}</td>
+                        <td class="py-2.5 px-3">${esc(a.ward)} (${esc(a.bedNumber)})</td>
+                        <td class="py-2.5 px-3">${esc(a.admitDate)}</td>
+                        <td class="py-2.5 px-3">${esc(a.diagnosis)}</td>
+                        <td class="py-2.5 px-3">${statusBadge(a.status)}</td>
+                        <td class="py-2.5 px-3 text-right">
+                          ${a.status === 'Admitted' ? `<button type="button" data-discharge="${esc(a.id)}" class="px-2.5 py-1 rounded-lg bg-teal-600 text-white text-[11px] font-semibold">Discharge</button>` : '<span class="text-slate-400">Discharged</span>'}
+                        </td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        `;
+
+        document.getElementById('admitPatBtn').addEventListener('click', () => {
+          const avail = db.beds.filter((b) => b.status === 'Available');
+          if (!avail.length) { showToast('No beds currently available.', 'error'); return; }
+          openModal('Admit Inpatient', `
+            <form id="newAdmitForm" class="space-y-3 text-xs">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div><label class="font-semibold">Patient</label><select name="patientId" class="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300">${db.patients.map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')}</select></div>
+                <div><label class="font-semibold">Available Bed</label><select name="bedId" class="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300">${avail.map(b => `<option value="${esc(b.id)}">${esc(b.ward)} — ${esc(b.number)} (${formatINR(b.rate)}/day)</option>`).join('')}</select></div>
+                <div><label class="font-semibold">Admitting Doctor</label><select name="doctorId" class="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300">${db.doctors.map(d => `<option value="${esc(d.id)}">${esc(d.name)}</option>`).join('')}</select></div>
+                <div><label class="font-semibold">Admission Diagnosis *</label><input name="diagnosis" required class="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300" /></div>
+              </div>
+              <div class="flex justify-end"><button type="submit" class="px-4 py-2 rounded-lg bg-[#0f4c81] text-white font-semibold">Confirm Admission</button></div>
+            </form>
+          `);
+          document.getElementById('newAdmitForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const fd = new FormData(e.target);
+            const bed = db.beds.find((b) => b.id === fd.get('bedId'));
+            const doc = db.doctors.find((d) => d.id === fd.get('doctorId'));
+            const id = generateId('ADM', db.admissions);
+            bed.status = 'Occupied';
+            bed.patientId = fd.get('patientId');
+            db.admissions.unshift({
+              id,
+              patientId: fd.get('patientId'),
+              doctorId: doc.id,
+              department: doc.department,
+              ward: bed.ward,
+              bedNumber: bed.number,
+              admitDate: todayISO(),
+              type: 'Inpatient',
+              diagnosis: fd.get('diagnosis'),
+              status: 'Admitted',
+              dischargeDate: '', finalDiagnosis: '', treatmentSummary: '', dischargeDoctor: ''
+            });
+            saveDB('PATIENT_ADMIT', `Admitted ${fd.get('patientId')} to ${bed.number}`);
+            closeModal();
+            showToast(`Patient admitted to bed ${bed.number}.`, 'success');
+            renderCurrentView();
+          });
+        });
+
+        main.querySelectorAll('[data-discharge]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const adm = db.admissions.find((x) => x.id === btn.dataset.discharge);
+            if (!adm) return;
+            adm.status = 'Discharged';
+            adm.dischargeDate = todayISO();
+            const bed = db.beds.find((b) => b.number === adm.bedNumber);
+            if (bed) { bed.status = 'Available'; bed.patientId = ''; }
+            saveDB('PATIENT_DISCHARGE', `Discharged ${adm.id}`);
+            showToast(`Patient discharged from ${adm.bedNumber}.`, 'success');
+            renderCurrentView();
+          });
+        });
+      }
+
+      // ==================== DOCTORS & DEPARTMENTS ====================
+      function renderDoctors(main) {
+        main.innerHTML = `
+          <div class="space-y-5">
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-4">
+              <div class="flex items-center justify-between">
+                <h3 class="text-sm font-bold text-slate-900">Medical Specialists &amp; Consultants</h3>
+                <button type="button" id="addDocBtn" class="px-3.5 py-2 rounded-xl bg-[#0f4c81] text-white text-xs font-semibold">Add Doctor</button>
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 text-xs">
+                ${db.doctors.map((d) => `
+                  <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/50 space-y-1.5">
+                    <div class="flex items-start justify-between">
+                      <div>
+                        <div class="font-bold text-slate-900 text-sm">${esc(d.name)}</div>
+                        <div class="text-teal-700 font-semibold">${esc(d.department)}</div>
+                      </div>
+                      <span class="px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 font-bold">${formatINR(d.fee)}</span>
+                    </div>
+                    <div class="text-slate-600">${esc(d.qualification)} • ${esc(d.experience)} yrs exp</div>
+                    <div class="text-slate-500">Reg: ${esc(d.regNo)} • ${esc(d.workingDays)} (${esc(d.timings)})</div>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-3">
+              <div class="flex items-center justify-between">
+                <h3 class="text-sm font-bold text-slate-900">Hospital Departments (${db.departments.length})</h3>
+                <form id="addDeptForm" class="flex gap-2">
+                  <input id="newDeptInput" required placeholder="Add custom department..." class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs" />
+                  <button type="submit" class="px-3 py-1.5 rounded-xl bg-teal-600 text-white text-xs font-semibold">Add</button>
+                </form>
+              </div>
+              <div class="flex flex-wrap gap-2">
+                ${db.departments.map((dep) => `<span class="px-3 py-1.5 rounded-xl bg-slate-100 border border-slate-200 text-xs font-medium text-slate-700">${esc(dep)}</span>`).join('')}
+              </div>
+            </div>
+          </div>
+        `;
+        document.getElementById('addDeptForm').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const val = document.getElementById('newDeptInput').value.trim();
+          if (val && !db.departments.includes(val)) {
+            db.departments.push(val);
+            saveDB('DEPT_ADD', `Added department ${val}`);
+            showToast(`Department "${val}" added.`, 'success');
+            renderCurrentView();
+          }
+        });
+        document.getElementById('addDocBtn').addEventListener('click', () => {
+          openModal('Add Doctor Profile', `
+            <form id="newDocForm" class="space-y-3 text-xs">
+              <div class="grid grid-cols-2 gap-3">
+                <div><label class="font-semibold">Doctor Name *</label><input name="name" required placeholder="Dr. ..." class="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300" /></div>
+                <div><label class="font-semibold">Department</label><select name="department" class="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300">${db.departments.map(d => `<option>${esc(d)}</option>`).join('')}</select></div>
+                <div><label class="font-semibold">Qualification</label><input name="qualification" required placeholder="MBBS, MD" class="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300" /></div>
+                <div><label class="font-semibold">Consultation Fee (₹)</label><input name="fee" type="number" value="600" required class="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300" /></div>
+              </div>
+              <div class="flex justify-end"><button type="submit" class="px-4 py-2 rounded-lg bg-[#0f4c81] text-white font-semibold">Save Doctor</button></div>
+            </form>
+          `);
+          document.getElementById('newDocForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const fd = new FormData(e.target);
+            const id = generateId('DOC', db.doctors);
+            db.doctors.push({
+              id,
+              name: fd.get('name'),
+              qualification: fd.get('qualification'),
+              specialization: fd.get('department'),
+              regNo: 'MCI-' + Math.floor(10000 + Math.random() * 89999),
+              department: fd.get('department'),
+              experience: 5,
+              mobile: '9811000000',
+              email: '',
+              fee: Number(fd.get('fee')),
+              available: true,
+              workingDays: 'Mon-Sat',
+              timings: '10:00 AM - 04:00 PM'
+            });
+            saveDB('DOCTOR_ADD', `Added doctor ${fd.get('name')}`);
+            closeModal();
+            showToast('Doctor added.', 'success');
+            renderCurrentView();
+          });
+        });
+      }
+
+      // ==================== BILLING ====================
+      function renderBilling(main) {
+        main.innerHTML = `
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-4">
+            <div class="flex items-center justify-between">
+              <span class="text-xs text-slate-500">Itemized Patient Bills &amp; Multi-Mode Payments</span>
+              <button type="button" id="newBillBtn" class="px-3.5 py-2 rounded-xl bg-[#0f4c81] text-white text-xs font-semibold">Create Bill</button>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs">
+                <thead class="bg-slate-50 text-slate-500 border-b border-slate-200">
+                  <tr>
+                    <th class="py-2.5 px-3">Bill ID</th>
+                    <th class="py-2.5 px-3">Patient</th>
+                    <th class="py-2.5 px-3">Date</th>
+                    <th class="py-2.5 px-3">Total</th>
+                    <th class="py-2.5 px-3">Paid</th>
+                    <th class="py-2.5 px-3">Balance</th>
+                    <th class="py-2.5 px-3">Method</th>
+                    <th class="py-2.5 px-3">Status</th>
+                    <th class="py-2.5 px-3 text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                  ${db.bills.map((b) => {
+                    const bal = Math.max(0, Number(b.total) - Number(b.paid));
+                    return `
+                      <tr class="hover:bg-slate-50">
+                        <td class="py-2.5 px-3 font-mono font-bold">${esc(b.id)}</td>
+                        <td class="py-2.5 px-3 font-semibold">${esc(patientName(b.patientId))}</td>
+                        <td class="py-2.5 px-3">${esc(b.date)}</td>
+                        <td class="py-2.5 px-3 font-semibold">${formatINR(b.total)}</td>
+                        <td class="py-2.5 px-3 text-emerald-700 font-semibold">${formatINR(b.paid)}</td>
+                        <td class="py-2.5 px-3 text-rose-700 font-semibold">${formatINR(bal)}</td>
+                        <td class="py-2.5 px-3">${esc(b.method)}</td>
+                        <td class="py-2.5 px-3">${statusBadge(b.status)}</td>
+                        <td class="py-2.5 px-3 text-right">
+                          ${bal > 0 ? `<button type="button" data-pay-bill="${esc(b.id)}" class="px-2.5 py-1 rounded-lg bg-teal-600 text-white text-[11px] font-semibold">Pay Balance</button>` : '<span class="text-slate-400">Settled</span>'}
+                        </td>
+                      </tr>
+                    `;
+                  }).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        `;
+        document.getElementById('newBillBtn').addEventListener('click', () => {
+          openModal('Generate Patient Bill', `
+            <form id="newBillForm" class="space-y-3 text-xs">
+              <div class="grid grid-cols-2 gap-3">
+                <div class="col-span-2"><label class="font-semibold">Patient</label><select name="patientId" class="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300">${db.patients.map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')}</select></div>
+                <div><label class="font-semibold">Consultation (₹)</label><input name="consultationCharge" type="number" value="600" class="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300" /></div>
+                <div><label class="font-semibold">Lab Charges (₹)</label><input name="labCharge" type="number" value="0" class="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300" /></div>
+                <div><label class="font-semibold">Pharmacy (₹)</label><input name="pharmacyCharge" type="number" value="0" class="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300" /></div>
+                <div><label class="font-semibold">Bed / Procedure (₹)</label><input name="bedCharge" type="number" value="0" class="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300" /></div>
+                <div><label class="font-semibold">Amount Paid (₹)</label><input name="paid" type="number" value="600" class="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300" /></div>
+                <div><label class="font-semibold">Payment Method</label><select name="method" class="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300"><option>UPI</option><option>Cash</option><option>Debit Card</option><option>Credit Card</option><option>Bank Transfer</option><option>Insurance</option></select></div>
+              </div>
+              <div class="flex justify-end"><button type="submit" class="px-4 py-2 rounded-lg bg-[#0f4c81] text-white font-semibold">Generate Bill</button></div>
+            </form>
+          `);
+          document.getElementById('newBillForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const fd = new FormData(e.target);
+            const total = Number(fd.get('consultationCharge')) + Number(fd.get('labCharge')) + Number(fd.get('pharmacyCharge')) + Number(fd.get('bedCharge'));
+            const paid = Number(fd.get('paid'));
+            const status = paid >= total ? 'Paid' : paid > 0 ? 'Partial' : 'Pending';
+            const id = generateId('BILL', db.bills);
+            db.bills.unshift({
+              id,
+              patientId: fd.get('patientId'),
+              appointmentId: '',
+              consultationCharge: Number(fd.get('consultationCharge')),
+              labCharge: Number(fd.get('labCharge')),
+              pharmacyCharge: Number(fd.get('pharmacyCharge')),
+              bedCharge: Number(fd.get('bedCharge')),
+              procedureCharge: 0, discount: 0, tax: 0,
+              total, paid,
+              method: fd.get('method'),
+              status,
+              date: todayISO()
+            });
+            saveDB('BILL_CREATE', `Generated bill ${id} for ${formatINR(total)}`);
+            closeModal();
+            showToast(`Bill ${id} created.`, 'success');
+            renderCurrentView();
+          });
+        });
+
+        main.querySelectorAll('[data-pay-bill]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const bill = db.bills.find((b) => b.id === btn.dataset.payBill);
+            if (!bill) return;
+            bill.paid = bill.total;
+            bill.status = 'Paid';
+            saveDB('BILL_SETTLE', `Settled full balance for ${bill.id}`);
+            showToast(`Bill ${bill.id} marked as Paid.`, 'success');
+            renderCurrentView();
+          });
+        });
+      }
+
+      // ==================== FOLLOWUPS ====================
+      function renderFollowups(main) {
+        main.innerHTML = `
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-4">
+            <h3 class="text-sm font-bold text-slate-900">Longitudinal Follow-ups &amp; Patient Feedback</h3>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+              ${db.followups.map((f) => `
+                <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/50 space-y-1.5">
+                  <div class="flex justify-between font-bold text-slate-900">
+                    <span>${esc(f.id)} — ${esc(patientName(f.patientId))}</span>
+                    <span>${statusBadge(f.status)}</span>
+                  </div>
+                  <div class="text-slate-600">Doctor: ${esc(doctorName(f.doctorId))} • Follow-up: ${esc(f.date)}</div>
+                  <div class="text-slate-600">Reason: ${esc(f.reason)} • Progress: <strong>${esc(f.progress)}</strong></div>
+                  <div class="text-amber-600 font-semibold">Rating: ${'★'.repeat(f.rating || 5)} <span class="text-slate-500 font-normal">“${esc(f.comments)}”</span></div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      }
+
+      // ==================== STAFF & EQUIPMENT ====================
+      function renderStaff(main) {
+        main.innerHTML = `
+          <div class="space-y-5">
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-3">
+              <h3 class="text-sm font-bold text-slate-900">Hospital Staff &amp; Attendance</h3>
+              <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs">
+                  <thead class="bg-slate-50 text-slate-500 border-b border-slate-200">
+                    <tr><th class="py-2.5 px-3">ID</th><th class="py-2.5 px-3">Name</th><th class="py-2.5 px-3">Role</th><th class="py-2.5 px-3">Department</th><th class="py-2.5 px-3">Shift</th><th class="py-2.5 px-3">Attendance</th><th class="py-2.5 px-3">Salary</th></tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-100">
+                    ${db.staff.map((s) => `
+                      <tr class="hover:bg-slate-50">
+                        <td class="py-2.5 px-3 font-mono font-bold">${esc(s.id)}</td>
+                        <td class="py-2.5 px-3 font-semibold">${esc(s.name)}</td>
+                        <td class="py-2.5 px-3">${esc(s.role)}</td>
+                        <td class="py-2.5 px-3">${esc(s.department)}</td>
+                        <td class="py-2.5 px-3">${esc(s.shift)}</td>
+                        <td class="py-2.5 px-3">${statusBadge('Completed')}</td>
+                        <td class="py-2.5 px-3">${formatINR(s.salary)}</td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-3">
+              <h3 class="text-sm font-bold text-slate-900">Medical Equipment &amp; Maintenance</h3>
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+                ${db.equipment.map((eq) => `
+                  <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/50 space-y-1">
+                    <div class="font-bold text-slate-900">${esc(eq.name)}</div>
+                    <div class="text-slate-500">${esc(eq.department)}</div>
+                    <div class="pt-1">${statusBadge(eq.status === 'Operational' ? 'Operational' : 'Waiting')}</div>
+                    <div class="text-[11px] text-slate-400">Next service: ${esc(eq.nextService)}</div>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      // ==================== AI DATA EXPORT & REPORTS ====================
+      function renderAiExport(main) {
+        const deidentifiedPatients = db.patients.map((p, idx) => ({
+          anon_patient_id: `ANON-${String(idx + 1).padStart(4, '0')}`,
+          age: p.age,
+          gender: p.gender,
+          blood_group: p.bloodGroup,
+          city: p.city,
+          allergies: p.allergies,
+          chronic_conditions: p.conditions,
+          consent_status: p.consent
+        }));
+
+        main.innerHTML = `
+          <div class="space-y-5">
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-4">
+              <div class="flex items-start justify-between gap-3 flex-wrap">
+                <div>
+                  <h3 class="text-sm font-bold text-slate-900">AI-Ready De-Identified Healthcare Data Export</h3>
+                  <p class="text-xs text-slate-500 mt-0.5">Strips PII (names, mobile numbers, emails, addresses) and exports structured longitudinal datasets for RAG, LLM, NLP &amp; ML research.</p>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                  <button type="button" id="aiCsvBtn" class="px-3 py-2 rounded-xl bg-[#0f4c81] text-white text-xs font-semibold">Export De-Identified CSV</button>
+                  <button type="button" id="aiJsonlBtn" class="px-3 py-2 rounded-xl bg-teal-600 text-white text-xs font-semibold">Export JSONL (LLM/RAG)</button>
+                  <button type="button" id="aiJsonBtn" class="px-3 py-2 rounded-xl border border-slate-300 text-slate-700 text-xs font-semibold">Export Full JSON</button>
+                </div>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs">
+                  <thead class="bg-slate-50 text-slate-500 border-b border-slate-200">
+                    <tr>
+                      <th class="py-2 px-3">Anon ID</th><th class="py-2 px-3">Age</th><th class="py-2 px-3">Gender</th><th class="py-2 px-3">Blood</th><th class="py-2 px-3">Conditions</th><th class="py-2 px-3">Consent</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-100">
+                    ${deidentifiedPatients.map((r) => `
+                      <tr>
+                        <td class="py-2 px-3 font-mono font-bold text-teal-700">${esc(r.anon_patient_id)}</td>
+                        <td class="py-2 px-3">${esc(r.age)}</td>
+                        <td class="py-2 px-3">${esc(r.gender)}</td>
+                        <td class="py-2 px-3">${esc(r.blood_group)}</td>
+                        <td class="py-2 px-3">${esc(r.chronic_conditions)}</td>
+                        <td class="py-2 px-3">${esc(r.consent_status)}</td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        `;
+        document.getElementById('aiCsvBtn').addEventListener('click', () => {
+          downloadFile(`MediHealth_Deidentified_AI_${todayISO()}.csv`, toCSV(deidentifiedPatients), 'text/csv');
+          saveDB('AI_EXPORT_CSV', 'Exported de-identified CSV dataset');
+          showToast('De-identified AI CSV exported.', 'success');
+        });
+        document.getElementById('aiJsonlBtn').addEventListener('click', () => {
+          const jsonl = db.consultations.map((c) => JSON.stringify({
+            doc_id: c.id,
+            patient_ref: 'ANON-' + c.patientId,
+            date: c.date,
+            chief_complaint: c.chiefComplaint,
+            icd10: c.icd10,
+            diagnosis: c.confirmedDx,
+            treatment_plan: c.treatmentPlan,
+            clinical_notes: c.notes
+          })).join('\n');
+          downloadFile(`MediHealth_RAG_Clinical_${todayISO()}.jsonl`, jsonl, 'application/x-ndjson');
+          saveDB('AI_EXPORT_JSONL', 'Exported JSONL clinical corpus');
+          showToast('RAG/LLM JSONL corpus exported.', 'success');
+        });
+        document.getElementById('aiJsonBtn').addEventListener('click', () => {
+          downloadFile(`MediHealth_AI_Bundle_${todayISO()}.json`, JSON.stringify({ deidentifiedPatients, consultations: db.consultations, vitals: db.vitals }, null, 2), 'application/json');
+          showToast('AI JSON bundle exported.', 'success');
+        });
+      }
+
+      // ==================== SETTINGS, BACKUP & AUDIT ====================
+      function renderSettings(main) {
+        main.innerHTML = `
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-4">
+              <h3 class="text-sm font-bold text-slate-900">Edition &amp; Local Storage</h3>
+              <div class="p-4 rounded-xl border bg-teal-50 border-teal-200 text-xs space-y-1">
+                <div class="font-bold text-slate-900">Status: Full Version — Permanently Active</div>
+                <div class="text-slate-600">All clinical, pharmacy, laboratory, billing, and AI data export modules are unlocked with no expiration.</div>
+              </div>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-4">
+              <h3 class="text-sm font-bold text-slate-900">Backup &amp; Disaster Recovery</h3>
+              <p class="text-xs text-slate-500">Download a complete local JSON snapshot of all patients, appointments, EMR, labs, pharmacy, and billing records.</p>
+              <div class="flex flex-wrap gap-2">
+                <button type="button" id="downloadBackupBtn" class="px-4 py-2 rounded-xl bg-teal-600 text-white text-xs font-semibold">Download Full Backup (.json)</button>
+                <label class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 text-xs font-semibold cursor-pointer hover:bg-slate-50">
+                  <span>Restore from Backup</span>
+                  <input id="restoreBackupInput" type="file" accept=".json" class="hidden" />
+                </label>
+              </div>
+            </div>
+
+            <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-3">
+              <h3 class="text-sm font-bold text-slate-900">Security &amp; Access Audit Log</h3>
+              <div class="max-h-64 overflow-y-auto divide-y divide-slate-100 text-xs">
+                ${db.auditLogs.slice(0, 30).map((a) => `
+                  <div class="py-2 flex flex-wrap justify-between gap-2">
+                    <div><span class="font-mono font-bold text-[#0f4c81]">${esc(a.action)}</span> — <span class="text-slate-700">${esc(a.details)}</span></div>
+                    <div class="text-slate-400">${esc(a.role)} • ${esc(a.timestamp)}</div>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          </div>
+        `;
+        document.getElementById('downloadBackupBtn').addEventListener('click', () => {
+          downloadFile(`MediHealth_Backup_${todayISO()}.json`, JSON.stringify(db, null, 2), 'application/json');
+          saveDB('BACKUP_DOWNLOAD', 'Downloaded full hospital JSON backup');
+          showToast('Full backup downloaded.', 'success');
+        });
+        document.getElementById('restoreBackupInput').addEventListener('change', (e) => {
+          const file = e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = (ev) => {
+            try {
+              const parsed = JSON.parse(ev.target.result);
+              if (parsed && Array.isArray(parsed.patients)) {
+                db = parsed;
+                saveDB('BACKUP_RESTORE', `Restored backup from ${file.name}`);
+                showToast('Backup restored successfully!', 'success');
+                renderCurrentView();
+              } else {
+                showToast('Invalid backup file structure.', 'error');
+              }
+            } catch (err) {
+              showToast('Could not parse JSON backup file.', 'error');
+            }
+          };
+          reader.readAsText(file);
+        });
+      }
+
+      function renderCurrentView() {
+        destroyCharts();
+        const main = document.getElementById('mainContent');
+        const renderers = {
+          dashboard: renderDashboard,
+          patients: renderPatients,
+          appointments: renderAppointments,
+          consultations: renderConsultations,
+          vitals: renderVitals,
+          laboratory: renderLaboratory,
+          pharmacy: renderPharmacy,
+          admissions: renderAdmissions,
+          doctors: renderDoctors,
+          billing: renderBilling,
+          followups: renderFollowups,
+          staff: renderStaff,
+          ai_export: renderAiExport,
+          settings: renderSettings
+        };
+        const fn = renderers[currentView] || renderDashboard;
+        fn(main);
+        if (window.lucide) lucide.createIcons();
+      }
+
+      // Initialize
+      renderCurrentView();
+    })();
+  </script>
+</body>
+</html>
